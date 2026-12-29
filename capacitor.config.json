@@ -1,0 +1,17 @@
+{
+  "appId": "ir.tenaceorchestra.app",
+  "appName": "TENACE",
+  "webDir": "www",
+  "bundledWebRuntime": false,
+  "overrideUserAgent": "RicoMobileApp/1.0 (ir.tenaceorchestra.app; v1.0.0)",
+  "appendUserAgent": "RicoMobileApp/1.0",
+  "plugins": {
+    "SplashScreen": {
+      "launchShowDuration": 1800,
+      "backgroundColor": "#ffdc8a"
+    },
+    "PushNotifications": {
+      "presentationOptions": ["badge", "sound", "alert"]
+    }
+  }
+}

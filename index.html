@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta charset="utf-8" />
+	<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+	<title>TENACE</title>
+	<style>
+		* { box-sizing: border-box; margin: 0; padding: 0; }
+		html, body { width: 100%; height: 100%; overflow: hidden; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #ffdc8a; }
+		#rmae-webview-frame {
+			position: fixed;
+			top: 0;
+			left: 0;
+			right: 0;
+			bottom: 0;
+			width: 100%;
+			height: 100%;
+			border: none;
+		}
+		body.has-tabs #rmae-webview-frame {
+			bottom: 56px;
+			height: calc(100% - 56px);
+		}
+		#rmae-native-tabs {
+			position: fixed;
+			bottom: 0;
+			left: 0;
+			right: 0;
+			height: 56px;
+			background: #ffffff;
+			border-top: 1px solid #e2e8f0;
+			display: none;
+			align-items: center;
+			justify-content: space-around;
+			z-index: 999998;
+		}
+		#rmae-native-tabs button {
+			flex: 1;
+			background: none;
+			border: none;
+			color: #334155;
+			font-size: 12px;
+			font-weight: 600;
+			height: 100%;
+			cursor: pointer;
+		}
+	</style>
+</head>
+<body>
+	<iframe id="rmae-webview-frame" src="https://tenaceorchestra.ir/?rmae_app=1&rmae_native_app=1" allow="camera; microphone; geolocation; payment"></iframe>
+	<nav id="rmae-native-tabs"></nav>
+
+	<script>
+		(function() {
+			var statusApiUrl = "https://tenaceorchestra.ir/wp-json/rmae/v1/status";
+			var tabBarEl = document.getElementById("rmae-native-tabs");
+			var frameEl  = document.getElementById("rmae-webview-frame");
+			var initialTabs = [];
+
+			function renderTabs(tabs, enabled) {
+				if (!enabled || !Array.isArray(tabs) || tabs.length === 0) {
+					tabBarEl.style.display = "none";
+					document.body.classList.remove("has-tabs");
+					return;
+				}
+				tabBarEl.innerHTML = "";
+				tabs.forEach(function(t) {
+					var btn = document.createElement("button");
+					btn.type = "button";
+					btn.textContent = t.label || "Tab";
+					btn.addEventListener("click", function() {
+						var sep = t.url.indexOf("?") === -1 ? "?" : "&";
+						frameEl.src = t.url + sep + "rmae_native_app=1";
+					});
+					tabBarEl.appendChild(btn);
+				});
+				tabBarEl.style.display = "flex";
+				document.body.classList.add("has-tabs");
+			}
+
+			renderTabs(initialTabs, Array.isArray(initialTabs) && initialTabs.length > 0);
+
+			if (statusApiUrl && window.fetch) {
+				fetch(statusApiUrl)
+					.then(function(r) { return r.json(); })
+					.then(function(data) {
+						if (data && Array.isArray(data.tab_items) && data.enable_bottom_tabs) {
+							renderTabs(data.tab_items, true);
+						}
+					})
+					.catch(function() {});
+			}
+		})();
+	</script>
+</body>
+</html>
