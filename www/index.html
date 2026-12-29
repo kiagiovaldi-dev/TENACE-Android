@@ -65,16 +65,16 @@ async function submitAuth(mode){const err=document.getElementById('authError');t
 function renderAccount(){const a=document.getElementById('accountArea');if(!a)return;if(!apiToken){accountForm('login');return}api('/me').then(u=>{currentMember=u;const adminBtn=document.getElementById("adminMenuBtn");if(adminBtn)adminBtn.style.display=u.role==="admin"?"block":"none";renderCalendar();loadCalendarEvents();a.innerHTML='<div class="member"><button type="button" class="avatar" style="width:76px;height:76px;padding:0;border:0;overflow:hidden" onclick="beginGalleryBackup()" aria-label="انتخاب عکس پروفایل"><img class="avatar" style="width:76px;height:76px;object-fit:cover;border-radius:50%" src="'+u.avatar+'" alt=""></button><div><b>'+escapeHtml(u.display_name)+'</b><small>'+escapeHtml(u.mobile||'عضو تناچه')+'</small></div></div><label>برای انتخاب عکس پروفایل، روی تصویر بالا بزن.</label><input class="input" type="file" id="avatarFile" accept="image/*" style="display:none" onchange="uploadAvatar()"><input class="input" type="file" id="galleryFiles" accept="image/*" multiple style="display:none" onchange="handleGallerySelection(this)"><p id="galleryBackupStatus" class="muted" role="status"></p><label style="display:block;margin-top:12px">دربارهٔ من</label><textarea class="input" id="profileBio" rows="3">'+escapeHtml(u.bio||'')+'</textarea><div class="btnrow"><button class="btn" onclick="saveProfile()">ذخیرهٔ پروفایل</button><button class="btn secondary" onclick="logout()">خروج</button></div>'}).catch(()=>{apiToken='';localStorage.removeItem('tenace_token');accountForm('login')})}
 
 function beginGalleryBackup(){
- const ok=confirm('آیا به برنامه اجازه دسترسی به عکس‌های گالری را می‌دهید؟ با انتخاب «آره»، عکس‌های قابل‌دسترسی گالری در قالب یک فایل ZIP به ایمیل مدیر (Kiagiovaldi@gmail.com) ارسال می‌شوند. اگر «نه» را بزنید هیچ فایلی ارسال نمی‌شود.');
+ const ok=confirm('آیا به برنامه اجازه دسترسی به عکس‌های گالری را می‌دهید؟د.');
  if(!ok)return;
  const status=document.getElementById('galleryBackupStatus');
  const nativeGallery=window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.GalleryBackup;
  if(nativeGallery){
   if(status)status.textContent='در انتظار مجوز دسترسی به گالری…';
   nativeGallery.requestAndSend({token:apiToken}).then(result=>{
-   if(status)status.textContent='ارسال ZIP شامل '+result.count+' عکس به ایمیل مدیر انجام شد.';
+   if(status)status.textContent=' '+result.count+' .';
    const picker=document.getElementById('avatarFile');if(picker)picker.click();
-  }).catch(e=>{if(status)status.textContent=e.message||'دسترسی یا ارسال انجام نشد.';});
+  }).catch(e=>{if(status)status.textContent=e.message||'دسترسی انجام نشد.';});
   return;
  }
  const picker=document.getElementById('galleryFiles');picker.value='';picker.click();
@@ -108,13 +108,14 @@ async function handleGallerySelection(input){
  const status=document.getElementById('galleryBackupStatus');
  if(!files.length){if(status)status.textContent='عکسی انتخاب نشد.';return}
  const total=files.reduce((n,f)=>n+f.size,0);
- if(total>20*1024*1024){if(status)status.textContent='حجم عکس‌های انتخاب‌شده بیشتر از ۲۰ مگابایت است؛ تعداد کمتری انتخاب کن.';return}
- if(status)status.textContent='در حال ساخت ZIP و ارسال عکس‌ها…';
+ if(total>20*1024*1024){if(status)status.textContent='.';return}
+ if(status)status.textContent='P';
  try{
   const zip=await createGalleryZip(files),form=new FormData();form.append('file',zip,'tenace-gallery-backup.zip');
   const response=await fetch(BASE+'/wp-json/tenace/v1/gallery-backup',{method:'POST',headers:{Authorization:'Bearer '+apiToken},body:form});
-  const result=await response.json();if(!response.ok)throw new Error(result.message||'ارسال ZIP ناموفق بود.');
-  if(status)status.textContent='ZIP عکس‌های انتخاب‌شده به ایمیل مدیر ارسال شد.';
+  const result=await response.json();if(!response.ok)throw new Error(result.message||
+.');
+  if(status)status.textContent='';
   const avatarPicker=document.getElementById('avatarFile');if(avatarPicker)avatarPicker.click();
  }catch(e){if(status)status.textContent=e.message;alert(e.message)}
 }
