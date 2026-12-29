@@ -1,10 +1,12 @@
 {
-  "name": "rico-mobile-app",
-  "version": "1.0.0",
-  "description": "Tenace Orchestra – خانواده موسیقایی تناچه",
+  "name": "tenace-android",
+  "version": "1.1.0",
+  "description": "TENACE Orchestra Android app",
   "private": true,
   "scripts": {
-    "sync": "npx cap sync"
+    "sync": "npx cap sync",
+    "android:sync": "npx cap sync android",
+    "android:open": "npx cap open android"
   },
   "dependencies": {
     "@capacitor/core": "^6.0.0",
