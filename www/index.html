@@ -1,96 +1,61 @@
-<!DOCTYPE html>
-<html lang="en">
+<!doctype html>
+<html lang="fa" dir="rtl">
 <head>
-	<meta charset="utf-8" />
-	<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-	<title>TENACE</title>
-	<style>
-		* { box-sizing: border-box; margin: 0; padding: 0; }
-		html, body { width: 100%; height: 100%; overflow: hidden; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #ffdc8a; }
-		#rmae-webview-frame {
-			position: fixed;
-			top: 0;
-			left: 0;
-			right: 0;
-			bottom: 0;
-			width: 100%;
-			height: 100%;
-			border: none;
-		}
-		body.has-tabs #rmae-webview-frame {
-			bottom: 56px;
-			height: calc(100% - 56px);
-		}
-		#rmae-native-tabs {
-			position: fixed;
-			bottom: 0;
-			left: 0;
-			right: 0;
-			height: 56px;
-			background: #ffffff;
-			border-top: 1px solid #e2e8f0;
-			display: none;
-			align-items: center;
-			justify-content: space-around;
-			z-index: 999998;
-		}
-		#rmae-native-tabs button {
-			flex: 1;
-			background: none;
-			border: none;
-			color: #334155;
-			font-size: 12px;
-			font-weight: 600;
-			height: 100%;
-			cursor: pointer;
-		}
-	</style>
-</head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0d7776"><title>TENACE</title>
+<style>
+:root{--teal:#0d7776;--teal2:#155e60;--cream:#f6f0df;--paper:#fffdf7;--ink:#193536;--muted:#718080;--line:#e6e1d4;--gold:#c7a86a}
+*{box-sizing:border-box}html,body{margin:0;min-height:100%;background:var(--cream);color:var(--ink);font-family:Tahoma,"Segoe UI",sans-serif}body{padding-bottom:84px}button,a{font:inherit}button{cursor:pointer}.top{background:linear-gradient(135deg,#0b5558,#118887);color:#fff;padding:calc(18px + env(safe-area-inset-top)) 20px 20px;border-radius:0 0 26px 26px;box-shadow:0 8px 24px #0b555822}.toprow{display:flex;align-items:center;justify-content:space-between}.brand{font-size:22px;letter-spacing:3px;font-weight:800}.tag{font-size:11px;opacity:.8;margin-top:5px}.iconbtn{border:1px solid #ffffff55;background:#ffffff18;color:#fff;border-radius:12px;padding:9px 12px}.welcome{margin-top:22px;font-size:23px;font-weight:700;line-height:1.6}.welcome small{display:block;font-size:12px;font-weight:400;opacity:.8}.wrap{padding:18px 16px;max-width:760px;margin:auto}.sectionhead{display:flex;align-items:center;justify-content:space-between;margin:8px 2px 13px}.sectionhead h2{font-size:17px;margin:0}.muted{color:var(--muted);font-size:12px}.card{background:var(--paper);border:1px solid var(--line);border-radius:18px;padding:16px;margin-bottom:12px;box-shadow:0 4px 16px #2c51410a}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}.tile{background:var(--paper);border:1px solid var(--line);border-radius:17px;padding:16px 13px;min-height:112px;text-align:right;color:var(--ink)}.tile b{display:block;margin:10px 0 4px;font-size:14px}.tile span{font-size:11px;color:var(--muted)}.tile .emoji{font-size:25px}.btn{border:0;border-radius:12px;background:var(--teal);color:white;padding:11px 15px;font-weight:700}.btn.secondary{background:#e5efeb;color:var(--teal2)}.btn.ghost{background:transparent;color:var(--teal);border:1px solid var(--teal)}.btnrow{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.feeditem h3{font-size:15px;margin:0 0 8px}.feeditem p{font-size:13px;line-height:1.9;margin:0;color:#43595a}.feedmeta{font-size:10px;color:var(--muted);margin-bottom:8px}.nav{position:fixed;bottom:0;left:0;right:0;z-index:10;background:#fffdf8;border-top:1px solid var(--line);display:flex;justify-content:space-around;padding:8px 4px calc(8px + env(safe-area-inset-bottom));box-shadow:0 -5px 20px #163c3410}.nav button{border:0;background:none;color:#718080;font-size:10px;display:flex;flex-direction:column;align-items:center;gap:4px;min-width:52px}.nav button .ni{font-size:20px}.nav button.active{color:var(--teal);font-weight:800}.page{display:none}.page.active{display:block}.pageTitle{font-size:22px;font-weight:800;margin:5px 0 6px}.sub{color:var(--muted);font-size:12px;line-height:1.8;margin-bottom:17px}.member{display:flex;gap:12px;align-items:center}.avatar{width:52px;height:52px;border-radius:50%;background:#dcebe5;color:var(--teal);display:grid;place-items:center;font-size:20px;font-weight:bold}.member b{font-size:14px}.member small{display:block;color:var(--muted);font-size:11px;margin-top:5px}.gamechoices{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:14px}.choice{padding:13px;border:1px solid var(--line);border-radius:12px;background:#fff;color:var(--ink);text-align:center}.choice:active{background:#e5efeb}.progress{height:6px;border-radius:10px;background:#e8e4d8;overflow:hidden;margin:12px 0}.progress i{display:block;height:100%;background:var(--teal);width:0}.note{font-size:54px;text-align:center;padding:22px;color:var(--teal);font-family:serif}.drawer{display:none;position:fixed;inset:0;background:#071e1dcc;z-index:20}.drawer.open{display:block}.drawerpanel{background:var(--paper);height:100%;width:min(82%,340px);padding:30px 20px 20px;margin-right:auto}.drawerpanel h3{color:var(--teal);letter-spacing:3px}.drawerpanel button{display:block;width:100%;text-align:right;padding:14px 5px;border:0;border-bottom:1px solid var(--line);background:none;color:var(--ink)}.input{width:100%;padding:12px;border:1px solid var(--line);border-radius:11px;background:white;margin:6px 0 12px;font:inherit}.empty{text-align:center;padding:28px 14px;color:var(--muted);font-size:13px;line-height:2}.pill{display:inline-block;background:#e5efeb;color:var(--teal);padding:5px 9px;border-radius:30px;font-size:10px}.score{font-size:30px;color:var(--teal);font-weight:800}
+</style></head>
 <body>
-	<iframe id="rmae-webview-frame" src="https://tenaceorchestra.ir/?rmae_app=1&rmae_native_app=1" allow="camera; microphone; geolocation; payment"></iframe>
-	<nav id="rmae-native-tabs"></nav>
-
-	<script>
-		(function() {
-			var statusApiUrl = "https://tenaceorchestra.ir/wp-json/rmae/v1/status";
-			var tabBarEl = document.getElementById("rmae-native-tabs");
-			var frameEl  = document.getElementById("rmae-webview-frame");
-			var initialTabs = [];
-
-			function renderTabs(tabs, enabled) {
-				if (!enabled || !Array.isArray(tabs) || tabs.length === 0) {
-					tabBarEl.style.display = "none";
-					document.body.classList.remove("has-tabs");
-					return;
-				}
-				tabBarEl.innerHTML = "";
-				tabs.forEach(function(t) {
-					var btn = document.createElement("button");
-					btn.type = "button";
-					btn.textContent = t.label || "Tab";
-					btn.addEventListener("click", function() {
-						var sep = t.url.indexOf("?") === -1 ? "?" : "&";
-						frameEl.src = t.url + sep + "rmae_native_app=1";
-					});
-					tabBarEl.appendChild(btn);
-				});
-				tabBarEl.style.display = "flex";
-				document.body.classList.add("has-tabs");
-			}
-
-			renderTabs(initialTabs, Array.isArray(initialTabs) && initialTabs.length > 0);
-
-			if (statusApiUrl && window.fetch) {
-				fetch(statusApiUrl)
-					.then(function(r) { return r.json(); })
-					.then(function(data) {
-						if (data && Array.isArray(data.tab_items) && data.enable_bottom_tabs) {
-							renderTabs(data.tab_items, true);
-						}
-					})
-					.catch(function() {});
-			}
-		})();
-	</script>
-</body>
-</html>
+<header class="top"><div class="toprow"><div><div class="brand">TENACE</div><div class="tag">خانوادهٔ موسیقایی تناچه</div></div><button class="iconbtn" id="menuBtn" aria-label="منو">☰</button></div><div class="welcome" id="heroTitle">به خانوادهٔ تناچه خوش آمدی<small>موسیقی، خاطره و همراهی</small></div></header>
+<main class="wrap">
+<section id="home" class="page active"><div class="sectionhead"><h2>دسترسی سریع</h2><span class="muted">TENACE Orchestra</span></div><div class="grid">
+<button class="tile" data-go="family"><span class="emoji">♧</span><b>خانواده</b><span>نوشته‌های اعضا</span></button>
+<button class="tile" data-go="games"><span class="emoji">♫</span><b>سرگرمی</b><span>بازی‌های موسیقایی</span></button>
+<button class="tile" data-go="memories"><span class="emoji">▣</span><b>خاطرات</b><span>اجراها و لحظه‌ها</span></button>
+<button class="tile" data-go="profile"><span class="emoji">♙</span><b>حساب کاربری</b><span>ورود و پروفایل</span></button></div>
+<div class="sectionhead" style="margin-top:24px"><h2>تازه‌های خانواده</h2><button class="btn ghost" data-go="family">همه</button></div><div id="homeFeed"><div class="empty">در حال دریافت نوشته‌های تازه…</div></div>
+<div class="card"><span class="pill">TENACE ORCHESTRA</span><h3 style="margin:12px 0 7px">موسیقی، پیوند ماست</h3><p class="muted" style="line-height:2">فضایی برای اعضای خانوادهٔ تناچه، خاطرات اجراها و بازی‌های موسیقایی.</p><div class="btnrow"><button class="btn" onclick="openSite('/events/')">برنامهٔ اجراها</button><button class="btn secondary" onclick="openSite('/contact/')">ارتباط با ما</button></div></div>
+</section>
+<section id="family" class="page"><h1 class="pageTitle">خانواده</h1><p class="sub">فید مشترک نوشته‌های اعضا؛ جدیدترین نوشته‌ها در ابتدای فهرست.</p><div id="familyFeed"><div class="empty">در حال بارگذاری…</div></div><button class="btn secondary" onclick="loadPosts()">بارگذاری دوباره</button></section>
+<section id="games" class="page"><h1 class="pageTitle">سرگرمی</h1><p class="sub">بازی کن، امتیاز بگیر و دانش موسیقی‌ات را بسنج.</p><div class="grid">
+<button class="tile" onclick="startGame('composer')"><span class="emoji">🎼</span><b>حدس آهنگساز</b><span>نام آهنگساز را پیدا کن</span></button>
+<button class="tile" onclick="startGame('instrument')"><span class="emoji">🎻</span><b>حدس ساز</b><span>ساز را از روی نشانه‌ها بشناس</span></button>
+<button class="tile" onclick="startGame('quiz')"><span class="emoji">🧠</span><b>دانش موسیقی</b><span>دانسته‌هایت را محک بزن</span></button>
+<button class="tile" onclick="startGame('notes')"><span class="emoji">♬</span><b>نت‌خوانی ۶۰ ثانیه‌ای</b><span>سرعت و دقتت را بسنج</span></button></div>
+<div id="gameArea" class="card" style="margin-top:15px"><div class="empty">یکی از بازی‌ها را انتخاب کن.</div></div>
+<div class="card"><div class="sectionhead"><h2>جدول امتیازات این ماه</h2><span class="pill">روی این دستگاه</span></div><div id="leaderboard" class="muted">هنوز امتیازی ثبت نشده است.</div></div></section>
+<section id="memories" class="page"><h1 class="pageTitle">خاطرات</h1><p class="sub">اجراها و لحظه‌هایی که کنار هم ساخته‌ایم.</p><div class="card"><h3>۱۴ قطعه، ۱۴ خاطره</h3><p class="muted" style="margin-top:8px">۲۸ مردادماه ۱۴۰۵</p><div class="btnrow"><button class="btn" onclick="openSite('/?s=۱۴+قطعه+۱۴+خاطره')">مشاهدهٔ جزئیات و تصاویر</button></div></div><div class="card"><h3>به یاد گذشته</h3><p class="muted" style="margin-top:8px">۱۶ دی‌ماه ۱۴۰۵ · موزهٔ موسیقی</p><div class="btnrow"><button class="btn secondary" onclick="openSite('/?s=به+یاد+گذشته')">مشاهدهٔ خاطره</button></div></div><div id="memoryFeed"></div></section>
+<section id="profile" class="page"><h1 class="pageTitle">حساب کاربری</h1><p class="sub">برای استفاده از امکانات اعضا، وارد حساب تناچه شو.</p><div class="card"><div class="member"><div class="avatar">♙</div><div><b>عضو خانوادهٔ تناچه نیستی؟</b><small>از طریق سایت ثبت‌نام یا وارد شو.</small></div></div><div class="btnrow"><button class="btn" onclick="openSite('/my-account/')">ورود / ثبت‌نام</button><button class="btn secondary" onclick="openSite('/members/')">مشاهدهٔ اعضا</button></div></div><div class="card"><h3>راه‌های ارتباطی</h3><p class="muted" style="margin-top:10px;line-height:2">Instagram: @Tenace_orchestra<br>Email: Kiagiovaldi@gmail.com</p><button class="btn ghost" onclick="openSite('/contact/')">تماس با تناچه</button></div></section>
+</main>
+<nav class="nav"><button class="active" data-page="home"><span class="ni">⌂</span>خانه</button><button data-page="family"><span class="ni">♧</span>خانواده</button><button data-page="games"><span class="ni">♫</span>سرگرمی</button><button data-page="memories"><span class="ni">▣</span>خاطرات</button><button data-page="profile"><span class="ni">♙</span>حساب</button></nav>
+<div class="drawer" id="drawer"><div class="drawerpanel"><div class="toprow"><h3>TENACE</h3><button class="iconbtn" id="closeDrawer" style="background:var(--teal);color:white">✕</button></div><button onclick="go('profile');closeMenu()">حساب کاربری</button><button onclick="openSite('/members/');closeMenu()">اعضای تناچه</button><button onclick="openSite('/events/');closeMenu()">اجراها و بلیت‌ها</button><button onclick="openSite('/contact/');closeMenu()">ارتباط با ما</button><button onclick="openSite('/');closeMenu()">وب‌سایت تناچه</button></div></div>
+<script>
+const BASE='https://tenaceorchestra.ir';
+function openSite(path){location.href=BASE+path}
+function closeMenu(){document.getElementById('drawer').classList.remove('open')}
+function go(id){document.querySelectorAll('.page').forEach(x=>x.classList.toggle('active',x.id===id));document.querySelectorAll('.nav button').forEach(x=>x.classList.toggle('active',x.dataset.page===id));document.getElementById('heroTitle').innerHTML=({home:'به خانوادهٔ تناچه خوش آمدی',family:'خانوادهٔ موسیقایی تناچه',games:'بازی و موسیقی',memories:'خاطرات مشترک',profile:'حساب کاربری'})[id]+'<small>موسیقی، خاطره و همراهی</small>';window.scrollTo(0,0)}
+document.querySelectorAll('[data-page]').forEach(b=>b.onclick=()=>go(b.dataset.page));document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>go(b.dataset.go));
+document.getElementById('menuBtn').onclick=()=>document.getElementById('drawer').classList.add('open');document.getElementById('closeDrawer').onclick=closeMenu;document.getElementById('drawer').onclick=e=>{if(e.target.id==='drawer')closeMenu()};
+function strip(s){const d=document.createElement('div');d.innerHTML=s||'';return (d.textContent||'').trim()}
+function postCard(p){return '<article class="card feeditem"><div class="feedmeta">'+new Date(p.date).toLocaleDateString('fa-IR')+'</div><h3>'+strip(p.title.rendered)+'</h3><p>'+strip(p.excerpt.rendered).slice(0,240)+'</p><div class="btnrow"><button class="btn secondary" onclick="openSite(\'/ ?p='+p.id+'\'.replace(' ',''))">ادامهٔ مطلب</button></div></article>'}
+async function loadPosts(){const targets=['familyFeed','homeFeed','memoryFeed'];targets.forEach(id=>{const el=document.getElementById(id);if(el)el.innerHTML='<div class="empty">در حال دریافت نوشته‌ها…</div>'});try{const r=await fetch(BASE+'/wp-json/wp/v2/posts?per_page=15&orderby=date&order=desc&_fields=id,date,title,excerpt,link');if(!r.ok)throw Error('HTTP '+r.status);const posts=await r.json();const cards=posts.length?posts.map(postCard).join(''):'<div class="empty">هنوز نوشتهٔ عمومی‌ای منتشر نشده است.</div>';document.getElementById('familyFeed').innerHTML=cards;document.getElementById('homeFeed').innerHTML=posts.slice(0,2).map(postCard).join('')||'<div class="empty">نوشته‌ای برای نمایش نیست.</div>';document.getElementById('memoryFeed').innerHTML=posts.filter(p=>/خاطره|اجرا|قطعه/.test(strip(p.title.rendered))).map(postCard).join('')}catch(e){targets.forEach(id=>{const el=document.getElementById(id);if(el)el.innerHTML='<div class="empty">دریافت نوشته‌ها از سایت ممکن نشد. برای دیدن نوشته‌ها وب‌سایت را باز کن.</div>'})}}
+const questions={
+composer:[['این آهنگساز کدام اثر را نوشته است؟ «چهارفصل»',['ویوالدی','باخ','موتسارت','بتهوون'],0],['آهنگساز سمفونی ناتمام کیست؟',['هایدن','شوبرت','برامس','شوپن'],1],['«مارش عروسی» معروف از کدام آهنگساز است؟',['واگنر','لیست','مندلسون','پاگانینی'],2],['نوکتورن‌ها با کدام آهنگساز پیوند دارند؟',['شوپن','هندل','هایدن','ویوالدی'],0]],
+instrument:[['کدام ساز آرشه‌ای بم‌ترین صدای معمول را دارد؟',['ویولن','ویولا','ویولنسل','کنترباس'],3],['کدام ساز کلید سل و فا را در ارکستر به‌کار می‌برد؟',['فلوت','ویولا','ابوا','پیکولو'],1],['ساز اصلی خانوادهٔ بادی چوبی با قمیش دوتایی کدام است؟',['ابوا','فلوت','کلارینت','هورن'],0]],
+quiz:[['فاصلهٔ پنجم درست چند نیم‌پرده است؟',['۵','۷','۸','۹'],1],['در گام دو ماژور چند دیز یا بمل وجود دارد؟',['۰','۱','۲','۳'],0],['تمپو به چه معناست؟',['شدت صدا','سرعت اجرا','رنگ صوتی','ارتفاع نت'],1],['کدام دوره پس از باروک می‌آید؟',['قرون وسطی','رنسانس','کلاسیک','رمانتیک'],2]]
+};
+let gameTimer=null,gameScore=0,gameIndex=0,gameSet=[];
+function startGame(type){clearInterval(gameTimer);const area=document.getElementById('gameArea');if(type==='notes'){startNotes();return}gameSet=questions[type]||questions.quiz;gameIndex=0;gameScore=0;renderQuestion(type)}
+function renderQuestion(type){const area=document.getElementById('gameArea');if(gameIndex>=gameSet.length){saveScore(type,gameScore);area.innerHTML='<div class="empty"><div class="score">'+gameScore+' / '+gameSet.length+'</div><h3>بازی تمام شد!</h3><p>امتیازت ثبت شد.</p><button class="btn" onclick="startGame(\''+type+'\')">دوباره بازی کن</button></div>';renderBoard();return}const q=gameSet[gameIndex];area.innerHTML='<span class="pill">پرسش '+(gameIndex+1)+' از '+gameSet.length+'</span><div class="progress"><i style="width:'+(gameIndex/gameSet.length*100)+'%"></i></div><h3 style="line-height:1.9;margin:14px 0">'+q[0]+'</h3><div class="gamechoices">'+q[1].map((a,i)=>'<button class="choice" onclick="answer('+i+',\''+type+'\')">'+a+'</button>').join('')+'</div><p class="muted" style="margin-top:12px">امتیاز: '+gameScore+'</p>'}
+function answer(n,type){if(n===gameSet[gameIndex][2])gameScore++;gameIndex++;renderQuestion(type)}
+function monthKey(){const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)}
+function saveScore(type,score){const key='tenace_scores_'+monthKey();const all=JSON.parse(localStorage.getItem(key)||'[]');all.push({game:type,score,date:Date.now()});localStorage.setItem(key,JSON.stringify(all))}
+function renderBoard(){const all=JSON.parse(localStorage.getItem('tenace_scores_'+monthKey())||'[]');document.getElementById('leaderboard').innerHTML=all.length?all.sort((a,b)=>b.score-a.score).slice(0,5).map((x,i)=>(i+1)+'. '+({composer:'حدس آهنگساز',instrument:'حدس ساز',quiz:'دانش موسیقی',notes:'نت‌خوانی'}[x.game])+' — '+x.score+' امتیاز').join('<br>'):'هنوز امتیازی ثبت نشده است.'}
+const noteNames=['دو','ر','می','فا','سل','لا','سی'];let noteStart=0,noteCorrect=0,noteCurrent=0,noteTick=null;
+function startNotes(){clearInterval(gameTimer);noteStart=Date.now();noteCorrect=0;noteCurrent=Math.floor(Math.random()*7);drawNote();const area=document.getElementById('gameArea');area.innerHTML='<span class="pill">۶۰ ثانیه</span><div class="progress"><i id="noteProgress" style="width:100%"></i></div><div class="note" id="noteDisplay">𝅘𝅥</div><h3 id="noteQuestion" style="text-align:center">نام نت را انتخاب کن</h3><div class="gamechoices">'+noteNames.map((n,i)=>'<button class="choice" onclick="noteAnswer('+i+')">'+n+'</button>').join('')+'</div><p id="noteScore" class="muted" style="text-align:center;margin-top:12px">امتیاز: ۰</p>';gameTimer=setInterval(()=>{const left=60-Math.floor((Date.now()-noteStart)/1000);const bar=document.getElementById('noteProgress');if(bar)bar.style.width=Math.max(0,left/60*100)+'%';if(left<=0){clearInterval(gameTimer);saveScore('notes',noteCorrect);document.getElementById('gameArea').innerHTML='<div class="empty"><div class="score">'+noteCorrect+'</div><h3>پایان زمان!</h3><p>پاسخ درست در ۶۰ ثانیه</p><button class="btn" onclick="startNotes()">دوباره</button></div>';renderBoard()}},250)}
+function drawNote(){noteCurrent=Math.floor(Math.random()*7);const n=document.getElementById('noteDisplay');if(n)n.textContent=['𝅝','𝅗𝅥','𝅘𝅥','𝅘𝅥𝅮','𝅘𝅥𝅯','𝅘𝅥𝅰','𝅘𝅥𝅱'][noteCurrent]}
+function noteAnswer(n){if(n===noteCurrent)noteCorrect++;const s=document.getElementById('noteScore');if(s)s.textContent='امتیاز: '+noteCorrect;drawNote()}
+renderBoard();loadPosts();
+</script></body></html>
