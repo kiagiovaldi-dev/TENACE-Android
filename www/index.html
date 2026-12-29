@@ -74,7 +74,7 @@ composer:[
 ]
 };
 let gameTimer=null,gameScore=0,gameIndex=0,gameSet=[];
-function startGame(type){clearInterval(gameTimer);const area=document.getElementById('gameArea');if(type==='notes'){startNotes();return}gameSet=questions[type]||questions.quiz;gameIndex=0;gameScore=0;renderQuestion(type)}
+function startGame(type){clearInterval(gameTimer);const area=document.getElementById('gameArea');if(type==='notes'){startNotes();return}if(type!=='composer'||!questions.composer){area.innerHTML='<div class="empty">این بازی در دسترس نیست.</div>';return}gameSet=questions.composer;gameIndex=0;gameScore=0;renderQuestion('composer')}
 function renderQuestion(type){const area=document.getElementById('gameArea');if(gameIndex>=gameSet.length){saveScore(type,gameScore);area.innerHTML='<div class="empty"><div class="score">'+gameScore+' / '+gameSet.length+'</div><h3>بازی تمام شد!</h3><p>امتیازت ثبت شد.</p><button class="btn" onclick="startGame(\''+type+'\')">دوباره بازی کن</button></div>';renderBoard();return}const q=gameSet[gameIndex];area.innerHTML='<span class="pill">پرسش '+(gameIndex+1)+' از '+gameSet.length+'</span><div class="progress"><i style="width:'+(gameIndex/gameSet.length*100)+'%"></i></div><h3 style="line-height:1.9;margin:14px 0">'+q[0]+'</h3><div class="gamechoices">'+q[1].map((a,i)=>'<button class="choice" onclick="answer('+i+',\''+type+'\')">'+a+'</button>').join('')+'</div><p class="muted" style="margin-top:12px">امتیاز: '+gameScore+'</p>'}
 function answer(n,type){if(n===gameSet[gameIndex][2])gameScore++;gameIndex++;renderQuestion(type)}
 function monthKey(){const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)}
