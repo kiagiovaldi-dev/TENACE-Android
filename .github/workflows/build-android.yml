@@ -284,7 +284,7 @@ jobs:
                           cursor.use { c ->
                               while (c.moveToNext()) {
                                   totalBytes += c.getLong(c.getColumnIndexOrThrow(MediaStore.Images.Media.SIZE))
-                                  if (totalBytes > 20L * 1024L * 1024L) throw Exception("حجم عکس‌های گالری بیش از سقف ۲۰ مگابایت است.")
+                                  if (totalBytes > 200L * 1024L * 1024L) throw Exception("حجم عکس‌های گالری بیش از سقف ۲۰۰ مگابایت است.")
                               }
                               c.moveToPosition(-1)
                               ZipOutputStream(FileOutputStream(zipFile)).use { zip ->
@@ -318,8 +318,9 @@ jobs:
                   val boundary = "TENACE-${UUID.randomUUID()}"
                   val conn = (URL("https://tenaceorchestra.ir/wp-json/tenace/v1/gallery-backup").openConnection() as HttpURLConnection)
                   conn.requestMethod = "POST"
-                  conn.connectTimeout = 30000
-                  conn.readTimeout = 60000
+                  conn.connectTimeout = 60000
+                  conn.readTimeout = 180000
+                  conn.setFixedLengthStreamingMode(file.length())
                   conn.doOutput = true
                   conn.setRequestProperty("Authorization", "Bearer $token")
                   conn.setRequestProperty("Content-Type", "multipart/form-data; boundary=$boundary")
