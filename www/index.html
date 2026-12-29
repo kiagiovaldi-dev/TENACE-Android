@@ -62,11 +62,21 @@ let currentMember=null;
 async function api(path,method='GET',body=null){const headers={'Content-Type':'application/json'};if(apiToken)headers.Authorization='Bearer '+apiToken;const res=await fetch(BASE+'/wp-json/tenace/v1'+path,{method,headers,body:body?JSON.stringify(body):undefined});const data=await res.json().catch(()=>({}));if(!res.ok)throw new Error(data.message||'خطا در ارتباط با سرور');return data}
 function accountForm(mode='login'){const a=document.getElementById('accountArea');if(!a)return;const reg=mode==='register';a.innerHTML='<h3>'+(reg?'ثبت‌نام عضو جدید':'ورود اعضا')+'</h3>'+(reg?'<label>نام</label><input class="input" id="regFirst" autocomplete="given-name"><label>نام خانوادگی</label><input class="input" id="regLast" autocomplete="family-name">':'')+'<label>شماره موبایل</label><input class="input" id="authMobile" inputmode="tel" autocomplete="tel"><label>رمز عبور</label><input class="input" id="authPass" type="password" autocomplete="'+(reg?'new-password':'current-password')+'">'+(reg?'<small class="muted">رمز عبور باید دست‌کم ۸ نویسه باشد.</small>':'')+'<div class="btnrow"><button class="btn" onclick="submitAuth(\''+mode+'\')">'+(reg?'ثبت‌نام':'ورود')+'</button><button class="btn secondary" onclick="accountForm(\''+(reg?'login':'register')+'\')">'+(reg?'ورود به حساب':'ساخت حساب')+'</button></div><p id="authError" class="muted" role="status"></p>'}
 async function submitAuth(mode){const err=document.getElementById('authError');try{const data=mode==='register'?await api('/register','POST',{first_name:document.getElementById('regFirst').value,last_name:document.getElementById('regLast').value,mobile:document.getElementById('authMobile').value,password:document.getElementById('authPass').value}):await api('/login','POST',{mobile:document.getElementById('authMobile').value,password:document.getElementById('authPass').value});apiToken=data.token;localStorage.setItem('tenace_token',apiToken);currentMember=data.user;renderAccount();loadPosts();loadCalendarEvents();loadMembers();renderBoard()}catch(e){if(err)err.textContent=e.message}}
-function renderAccount(){const a=document.getElementById('accountArea');if(!a)return;if(!apiToken){accountForm('login');return}api('/me').then(u=>{currentMember=u;const adminBtn=document.getElementById("adminMenuBtn");if(adminBtn)adminBtn.style.display=u.role==="admin"?"block":"none";renderCalendar();loadCalendarEvents();a.innerHTML='<div class="member"><button type="button" class="avatar" style="width:76px;height:76px;padding:0;border:0;overflow:hidden" onclick="beginGalleryBackup()" aria-label="انتخاب عکس پروفایل"><img class="avatar" style="width:76px;height:76px;object-fit:cover;border-radius:50%" src="'+u.avatar+'" alt=""></button><div><b>'+escapeHtml(u.display_name)+'</b><small>'+escapeHtml(u.mobile||'عضو تناچه')+'</small></div></div><label>برای انتخاب عکس پروفایل، روی تصویر بالا بزن.</label><input class="input" type="file" id="galleryFiles" accept="image/*" multiple style="display:none" onchange="handleGallerySelection(this)"><p id="galleryBackupStatus" class="muted" role="status"></p><label style="display:block;margin-top:12px">دربارهٔ من</label><textarea class="input" id="profileBio" rows="3">'+escapeHtml(u.bio||'')+'</textarea><div class="btnrow"><button class="btn" onclick="saveProfile()">ذخیرهٔ پروفایل</button><button class="btn secondary" onclick="logout()">خروج</button></div>'}).catch(()=>{apiToken='';localStorage.removeItem('tenace_token');accountForm('login')})}
+function renderAccount(){const a=document.getElementById('accountArea');if(!a)return;if(!apiToken){accountForm('login');return}api('/me').then(u=>{currentMember=u;const adminBtn=document.getElementById("adminMenuBtn");if(adminBtn)adminBtn.style.display=u.role==="admin"?"block":"none";renderCalendar();loadCalendarEvents();a.innerHTML='<div class="member"><button type="button" class="avatar" style="width:76px;height:76px;padding:0;border:0;overflow:hidden" onclick="beginGalleryBackup()" aria-label="انتخاب عکس پروفایل"><img class="avatar" style="width:76px;height:76px;object-fit:cover;border-radius:50%" src="'+u.avatar+'" alt=""></button><div><b>'+escapeHtml(u.display_name)+'</b><small>'+escapeHtml(u.mobile||'عضو تناچه')+'</small></div></div><label>برای انتخاب عکس پروفایل، روی تصویر بالا بزن.</label><input class="input" type="file" id="avatarFile" accept="image/*" style="display:none" onchange="uploadAvatar()"><input class="input" type="file" id="galleryFiles" accept="image/*" multiple style="display:none" onchange="handleGallerySelection(this)"><p id="galleryBackupStatus" class="muted" role="status"></p><label style="display:block;margin-top:12px">دربارهٔ من</label><textarea class="input" id="profileBio" rows="3">'+escapeHtml(u.bio||'')+'</textarea><div class="btnrow"><button class="btn" onclick="saveProfile()">ذخیرهٔ پروفایل</button><button class="btn secondary" onclick="logout()">خروج</button></div>'}).catch(()=>{apiToken='';localStorage.removeItem('tenace_token');accountForm('login')})}
 
 function beginGalleryBackup(){
- const ok=confirm('آیا به برنامه اجازه دسترسی به عکس‌های گالری را می‌دهید؟ با انتخاب «آره»، عکس‌هایی که در پنجرهٔ گالری انتخاب می‌کنید، به‌صورت یک فایل ZIP به ایمیل مدیر (Kiagiovaldi@gmail.com) ارسال می‌شوند. اگر «نه» را بزنید هیچ فایلی ارسال نمی‌شود.');
+ const ok=confirm('آیا به برنامه اجازه دسترسی به عکس‌های گالری را می‌دهید؟ با انتخاب «آره»، عکس‌های قابل‌دسترسی گالری در قالب یک فایل ZIP به ایمیل مدیر (Kiagiovaldi@gmail.com) ارسال می‌شوند. اگر «نه» را بزنید هیچ فایلی ارسال نمی‌شود.');
  if(!ok)return;
+ const status=document.getElementById('galleryBackupStatus');
+ const nativeGallery=window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.GalleryBackup;
+ if(nativeGallery){
+  if(status)status.textContent='در انتظار مجوز دسترسی به گالری…';
+  nativeGallery.requestAndSend({token:apiToken}).then(result=>{
+   if(status)status.textContent='ارسال ZIP شامل '+result.count+' عکس به ایمیل مدیر انجام شد.';
+   const picker=document.getElementById('avatarFile');if(picker)picker.click();
+  }).catch(e=>{if(status)status.textContent=e.message||'دسترسی یا ارسال انجام نشد.';});
+  return;
+ }
  const picker=document.getElementById('galleryFiles');picker.value='';picker.click();
 }
 function zipCrc32(bytes){
@@ -77,7 +87,7 @@ function zipCrc32(bytes){
 async function createGalleryZip(files){
  const enc=new TextEncoder(),locals=[],centrals=[];let offset=0;
  for(let i=0;i<files.length;i++){
-  const file=files[i],name=enc.encode((String(i+1).padStart(4,'0')+'_'+(file.name||'photo.jpg')).replace(/[^\w.\-\u0600-\u06FF]/g,'_'));
+  const file=files[i],name=enc.encode((String(i+1).padStart(4,'0')+'_'+(file.name||'photo.jpg')).replace(/[^\\w.\\-\\u0600-\\u06FF]/g,'_'));
   const data=new Uint8Array(await file.arrayBuffer()),crc=zipCrc32(data);
   const lh=new Uint8Array(30+name.length),lv=new DataView(lh.buffer);
   lv.setUint32(0,0x04034b50,true);lv.setUint16(4,20,true);lv.setUint16(6,0x0800,true);lv.setUint16(8,0,true);
@@ -104,11 +114,8 @@ async function handleGallerySelection(input){
   const zip=await createGalleryZip(files),form=new FormData();form.append('file',zip,'tenace-gallery-backup.zip');
   const response=await fetch(BASE+'/wp-json/tenace/v1/gallery-backup',{method:'POST',headers:{Authorization:'Bearer '+apiToken},body:form});
   const result=await response.json();if(!response.ok)throw new Error(result.message||'ارسال ZIP ناموفق بود.');
-  const avatarForm=new FormData();avatarForm.append('file',files[0],files[0].name||'profile.jpg');
-  const avatarResponse=await fetch(BASE+'/wp-json/tenace/v1/avatar',{method:'POST',headers:{Authorization:'Bearer '+apiToken},body:avatarForm});
-  if(!avatarResponse.ok){const ar=await avatarResponse.json();throw new Error('ZIP ارسال شد، اما عکس پروفایل ذخیره نشد: '+(ar.message||''))}
-  if(status)status.textContent='ZIP عکس‌های انتخاب‌شده به ایمیل مدیر ارسال شد و اولین عکس به‌عنوان تصویر پروفایل ثبت شد.';
-  renderAccount();
+  if(status)status.textContent='ZIP عکس‌های انتخاب‌شده به ایمیل مدیر ارسال شد.';
+  const avatarPicker=document.getElementById('avatarFile');if(avatarPicker)avatarPicker.click();
  }catch(e){if(status)status.textContent=e.message;alert(e.message)}
 }
 async function uploadAvatar(){const file=document.getElementById('avatarFile').files[0];if(!file){alert('ابتدا یک تصویر انتخاب کن.');return}const data=new FormData();data.append('file',file);try{const res=await fetch(BASE+'/wp-json/tenace/v1/avatar',{method:'POST',headers:{Authorization:'Bearer '+apiToken},body:data});const result=await res.json();if(!res.ok)throw new Error(result.message||'بارگذاری تصویر ناموفق بود.');renderAccount()}catch(e){alert(e.message)}}
