@@ -52,6 +52,7 @@ async function loadMemories(force=false){
   parsed.querySelectorAll('script,style,iframe,object,embed,form,link,meta').forEach(n=>n.remove());
   parsed.querySelectorAll('*').forEach(el=>{[...el.attributes].forEach(a=>{if(/^on/i.test(a.name)||a.name==='srcdoc')el.removeAttribute(a.name)});if(el.tagName==='A'){el.removeAttribute('target');el.setAttribute('rel','noopener');}});
   host.innerHTML='<div class="wpMemoriesContent">'+parsed.body.innerHTML+'</div><p class="muted" style="text-align:center;margin-top:16px">آخرین دریافت: '+new Date(page.modified).toLocaleString('fa-IR')+'</p>';
+  if(!host.dataset.linksBound){host.addEventListener('click',e=>{const link=e.target.closest('a');if(link){e.preventDefault();}});host.dataset.linksBound='1';}
   memoriesLoadedAt=Date.now();
  }catch(e){host.innerHTML='<div class="empty">دریافت خاطرات از سایت ناموفق بود.<br>'+escapeHtml(e.message)+'<div class="btnrow" style="justify-content:center"><button class="btn" onclick="loadMemories(true)">تلاش دوباره</button></div></div>';}
  finally{memoriesLoading=false;}
