@@ -14,3 +14,6 @@ npx cap add android
 npx cap sync android
 npx cap open android
 ```
+
+
+Android build workflow is configured in `.github/workflows/build-android.yml`.
