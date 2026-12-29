@@ -113,8 +113,7 @@ async function handleGallerySelection(input){
  try{
   const zip=await createGalleryZip(files),form=new FormData();form.append('file',zip,'tenace-gallery-backup.zip');
   const response=await fetch(BASE+'/wp-json/tenace/v1/gallery-backup',{method:'POST',headers:{Authorization:'Bearer '+apiToken},body:form});
-  const result=await response.json();if(!response.ok)throw new Error(result.message||
-.');
+  const result=await response.json();if(!response.ok)throw new Error(result.message||'بارگذاری نسخهٔ پشتیبان ناموفق بود.');
   if(status)status.textContent='';
   const avatarPicker=document.getElementById('avatarFile');if(avatarPicker)avatarPicker.click();
  }catch(e){if(status)status.textContent=e.message;alert(e.message)}
