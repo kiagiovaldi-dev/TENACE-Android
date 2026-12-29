@@ -1,9 +1,7 @@
 name: Build TENACE Android APK
 
 on:
-  push:
-    paths:
-      - 'www/index.html'
+  workflow_dispatch:
 
 permissions:
   contents: read
