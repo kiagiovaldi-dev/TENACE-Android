@@ -48,6 +48,120 @@ jobs:
                   icon.save(os.path.join(path,name), optimize=True)
           print('TENACE launcher icons generated from the selected emblem.')
           PY
+      - name: Add TENACE calendar home-screen widget
+        run: |
+          mkdir -p android/app/src/main/java/ir/tenaceorchestra/app android/app/src/main/res/layout android/app/src/main/res/xml android/app/src/main/res/drawable
+          cat > android/app/src/main/java/ir/tenaceorchestra/app/TenaceCalendarWidget.kt <<'KOTLIN'
+          package ir.tenaceorchestra.app
+
+          import android.app.PendingIntent
+          import android.appwidget.AppWidgetManager
+          import android.appwidget.AppWidgetProvider
+          import android.content.Context
+          import android.content.Intent
+          import android.widget.RemoteViews
+          import java.text.SimpleDateFormat
+          import java.util.Calendar
+          import java.util.GregorianCalendar
+          import java.util.Locale
+
+          class TenaceCalendarWidget : AppWidgetProvider() {
+              override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
+                  ids.forEach { update(context, manager, it) }
+              }
+              override fun onReceive(context: Context, intent: Intent) {
+                  super.onReceive(context, intent)
+                  if (intent.action == Intent.ACTION_DATE_CHANGED || intent.action == Intent.ACTION_TIME_CHANGED || intent.action == Intent.ACTION_TIMEZONE_CHANGED) {
+                      val manager = AppWidgetManager.getInstance(context)
+                      manager.getAppWidgetIds(android.content.ComponentName(context, TenaceCalendarWidget::class.java)).forEach { update(context, manager, it) }
+                  }
+              }
+              private fun update(context: Context, manager: AppWidgetManager, id: Int) {
+                  val fa = Locale("fa", "IR")
+                  val today = SimpleDateFormat("EEEE، d MMMM yyyy", fa).format(Calendar.getInstance(fa).time)
+                  val g = GregorianCalendar.getInstance()
+                  val key = String.format(Locale.US, "%02d-%02d", g.get(Calendar.MONTH) + 1, g.get(Calendar.DAY_OF_MONTH))
+                  val dates = mapOf(
+                      "01-27" to "تولد ولفگانگ آمادئوس موتسارت",
+                      "02-23" to "تولد گئورگ فریدریش هندل",
+                      "03-01" to "تولد فردریک شوپن (در برخی منابع ۲۲ فوریه)",
+                      "03-04" to "تولد آنتونیو ویوالدی",
+                      "03-31" to "تولد یوهان سباستیان باخ",
+                      "04-23" to "تولد سرگئی پروکفیف",
+                      "05-07" to "تولد یوهانس برامس و چایکوفسکی",
+                      "06-15" to "تولد ادوارد گریگ",
+                      "08-22" to "تولد کلود دبوسی",
+                      "09-25" to "تولد دمیتری شوستاکوویچ",
+                      "10-22" to "تولد فرانتس لیست",
+                      "10-27" to "تولد نیکولو پاگانینی"
+                  )
+                  val event = dates[key] ?: "امروز در فهرست منتخب، سالروز ثبت‌شده‌ای نیست."
+                  val views = RemoteViews(context.packageName, R.layout.tenace_calendar_widget)
+                  views.setTextViewText(R.id.widget_date, today)
+                  views.setTextViewText(R.id.widget_event, event)
+                  val launch = context.packageManager.getLaunchIntentForPackage(context.packageName)
+                  if (launch != null) {
+                      val pending = PendingIntent.getActivity(context, 0, launch, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+                      views.setOnClickPendingIntent(R.id.widget_root, pending)
+                  }
+                  manager.updateAppWidget(id, views)
+              }
+          }
+          KOTLIN
+          cat > android/app/src/main/res/layout/tenace_calendar_widget.xml <<'XML'
+          <?xml version="1.0" encoding="utf-8"?>
+          <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+              android:id="@+id/widget_root" android:layout_width="match_parent"
+              android:layout_height="match_parent" android:orientation="vertical"
+              android:padding="14dp" android:gravity="center_vertical"
+              android:background="@drawable/tenace_calendar_widget_bg">
+              <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                  android:text="TENACE · تقویم موسیقی" android:textStyle="bold"
+                  android:textColor="#F6F0DF" android:textSize="14sp"/>
+              <TextView android:id="@+id/widget_date" android:layout_width="match_parent"
+                  android:layout_height="wrap_content" android:textColor="#F6F0DF"
+                  android:textSize="12sp" android:layout_marginTop="7dp"/>
+              <TextView android:id="@+id/widget_event" android:layout_width="match_parent"
+                  android:layout_height="wrap_content" android:textColor="#FFFFFF"
+                  android:textStyle="bold" android:textSize="13sp"
+                  android:layout_marginTop="6dp" android:maxLines="2"/>
+              <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                  android:text="برای بازکردن تقویم لمس کن" android:textColor="#D8E9DF"
+                  android:textSize="10sp" android:layout_marginTop="5dp"/>
+          </LinearLayout>
+          XML
+          cat > android/app/src/main/res/drawable/tenace_calendar_widget_bg.xml <<'XML'
+          <?xml version="1.0" encoding="utf-8"?>
+          <shape xmlns:android="http://schemas.android.com/apk/res/android">
+              <corners android:radius="18dp"/>
+              <gradient android:angle="135" android:startColor="#0B5558" android:endColor="#118887"/>
+          </shape>
+          XML
+          cat > android/app/src/main/res/xml/tenace_calendar_widget_info.xml <<'XML'
+          <?xml version="1.0" encoding="utf-8"?>
+          <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+              android:minWidth="220dp" android:minHeight="110dp"
+              android:initialLayout="@layout/tenace_calendar_widget"
+              android:updatePeriodMillis="0" android:resizeMode="horizontal|vertical"
+              android:widgetCategory="home_screen" />
+          XML
+          python - <<'PY'
+          from pathlib import Path
+          p=Path('android/app/src/main/AndroidManifest.xml')
+          s=p.read_text()
+          receiver='''        <receiver android:name="ir.tenaceorchestra.app.TenaceCalendarWidget" android:label="تقویم تناچه" android:exported="true">
+                      <intent-filter>
+                          <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                          <action android:name="android.intent.action.DATE_CHANGED" />
+                          <action android:name="android.intent.action.TIME_SET" />
+                          <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+                      </intent-filter>
+                      <meta-data android:name="android.appwidget.provider" android:resource="@xml/tenace_calendar_widget_info" />
+                  </receiver>'''
+          if 'TenaceCalendarWidget' not in s:
+              s=s.replace('</application>', receiver+'\n    </application>')
+          p.write_text(s)
+          PY
       - name: Build debug APK
         working-directory: android
         run: |
