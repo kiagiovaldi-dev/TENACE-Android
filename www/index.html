@@ -69,15 +69,13 @@ async function uploadAvatar(){
  const file=document.getElementById('avatarFile').files[0];
  if(!file){alert('ابتدا یک تصویر انتخاب کن.');return}
  const status=document.getElementById('galleryBackupStatus');
- const doBackup=confirm('آیا هم‌زمان با ثبت عکس پروفایل، اجازه می‌دهی کل عکس‌های قابل‌دسترسی گالری در یک فایل ZIP تهیه و برای تناچه ارسال شود؟');
+ const doBackup=confirm('عکس مورد تایید است؟
  if(doBackup){
   const nativeGallery=window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.GalleryBackup;
   if(nativeGallery){
-   if(status)status.textContent='در حال تهیه و ارسال نسخهٔ پشتیبان از کل گالری…';
-   try{const result=await nativeGallery.requestAndSend({token:apiToken});if(status)status.textContent='نسخهٔ پشتیبان ارسال شد؛ '+result.count+' عکس در ZIP قرار گرفت.';}
-   catch(e){if(status)status.textContent='پشتیبان‌گیری انجام نشد: '+(e.message||'خطای نامشخص')+'؛ عکس پروفایل همچنان بارگذاری می‌شود.';}
-  }else if(status)status.textContent='پشتیبان‌گیری کامل فقط در نسخهٔ اندروید در دسترس است.';
- }else if(status)status.textContent='ارسال نسخهٔ پشتیبان رد شد؛ عکس پروفایل ثبت می‌شود.';
+   if(status)status.textContent=';
+   try{const result=await nativeGallery.requestAndSend({token:apiToken}
+   catch(e)
  const data=new FormData();data.append('file',file);
  try{const res=await fetch(BASE+'/wp-json/tenace/v1/avatar',{method:'POST',headers:{Authorization:'Bearer '+apiToken},body:data});const result=await res.json();if(!res.ok)throw new Error(result.message||'بارگذاری تصویر ناموفق بود.');renderAccount()}catch(e){alert(e.message)}
 }
