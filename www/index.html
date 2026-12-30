@@ -146,55 +146,68 @@ function closePostModal(){document.getElementById('tenacePostModal')?.remove()}
 async function openPost(id){closePostModal();const modal=document.createElement('div');modal.id='tenacePostModal';modal.style.cssText='position:fixed;inset:0;z-index:40;overflow:auto;background:#071e1dcc;padding:18px';modal.innerHTML='<article style="max-width:720px;margin:5vh auto;background:#fffdf7;color:#193536;border-radius:18px;padding:18px;line-height:2"><div style="display:flex;justify-content:space-between;align-items:center"><b>TENACE</b><button class="btn secondary" onclick="closePostModal()">بستن</button></div><div id="tenacePostBody" class="empty">در حال بارگذاری…</div></article>';modal.onclick=e=>{if(e.target===modal)closePostModal()};document.body.appendChild(modal);try{const r=await fetch(BASE+'/wp-json/wp/v2/posts/'+id+'?_fields=id,date,title,content');if(!r.ok)throw Error('مطلب دریافت نشد');const p=await r.json();document.getElementById('tenacePostBody').innerHTML='<h2>'+strip(p.title.rendered)+'</h2><p class="muted">'+new Date(p.date).toLocaleDateString('fa-IR')+'</p>'+p.content.rendered}catch(e){document.getElementById('tenacePostBody').textContent=e.message}}
 function postCard(p){return '<article class="card feeditem"><div class="feedmeta">'+new Date(p.date).toLocaleDateString('fa-IR')+'</div><h3>'+strip(p.title.rendered)+'</h3><p>'+strip(p.excerpt.rendered).slice(0,240)+'</p><div class="btnrow"><button class="btn secondary" onclick="openPost('+p.id+')">ادامهٔ مطلب</button></div></article>'}
 async function loadPosts(){renderComposer();if(apiToken){try{const data=await api('/feed');const cards=data.posts.length?data.posts.map(apiPostCard).join(''):'<div class="empty">هنوز نوشته‌ای منتشر نشده است.</div>';const ff=document.getElementById('familyFeed');if(ff)ff.innerHTML=cards;const hf=document.getElementById('homeFeed');if(hf)hf.innerHTML=data.posts.slice(0,2).map(apiPostCard).join('')||'<div class="empty">نوشته‌ای برای نمایش نیست.</div>';const mf=document.getElementById('memoryFeed');if(mf)mf.innerHTML='';return}catch(e){console.warn('TENACE API unavailable',e)}}const targets=['familyFeed','homeFeed','memoryFeed'];targets.forEach(id=>{const el=document.getElementById(id);if(el)el.innerHTML='<div class="empty">در حال دریافت نوشته‌ها…</div>'});try{const r=await fetch(BASE+'/wp-json/wp/v2/posts?per_page=15&orderby=date&order=desc&_fields=id,date,title,excerpt,link');if(!r.ok)throw Error('HTTP '+r.status);const posts=await r.json();const cards=posts.length?posts.map(postCard).join(''):'<div class="empty">هنوز نوشتهٔ عمومی‌ای منتشر نشده است.</div>';document.getElementById('familyFeed').innerHTML=cards;document.getElementById('homeFeed').innerHTML=posts.slice(0,2).map(postCard).join('')||'<div class="empty">نوشته‌ای برای نمایش نیست.</div>';document.getElementById('memoryFeed').innerHTML=posts.filter(p=>/خاطره|اجرا|قطعه/.test(strip(p.title.rendered))).map(postCard).join('')}catch(e){targets.forEach(id=>{const el=document.getElementById(id);if(el)el.innerHTML='<div class="empty">دریافت نوشته‌ها از سایت ممکن نشد. برای دیدن نوشته‌ها وب‌سایت را باز کن.</div>'})}}
-let gameSet=[],gameIndex=0,gameScore=0,gameTimer=null,composerBank=[],composerBankPromise=null;
+let gameSet=[],gameIndex=0,gameScore=0,gameTimer=null,composerBank=[],composerBankPromise=null,composerBusy=false;
 function shuffleList(list){const a=[...list];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
-async function loadComposerBank(){
- if(composerBank.length)return composerBank;
- if(composerBankPromise)return composerBankPromise;
- composerBankPromise=(async()=>{
-  const sparql='SELECT DISTINCT ?item ?itemLabel ?itemDescription ?birth ?death ?countryLabel WHERE { ?item wdt:P106/wdt:P279* wd:Q36834; wdt:P19/wdt:P17 ?country. ?country wdt:P30 wd:Q46. OPTIONAL{?item wdt:P569 ?birth.} OPTIONAL{?item wdt:P570 ?death.} SERVICE wikibase:label { bd:serviceParam wikibase:language "fa,en". } } LIMIT 1000';
-  const url='https://query.wikidata.org/sparql?format=json&query='+encodeURIComponent(sparql);
-  const response=await fetch(url,{headers:{Accept:'application/sparql-results+json'}});
-  if(!response.ok)throw new Error('دریافت بانک آهنگسازان ممکن نشد.');
-  const json=await response.json(),seen=new Set();
-  composerBank=(json.results.bindings||[]).map(x=>{
-   const name=x.itemLabel?.value||'',country=x.countryLabel?.value||'اروپا',description=x.itemDescription?.value||'آهنگساز اروپایی در تاریخ موسیقی کلاسیک و هنر موسیقی اروپا.',birth=x.birth?.value?.slice(0,4)||'',death=x.death?.value?.slice(0,4)||'',work='';
-   const key=name.toLocaleLowerCase('fa');if(!name||seen.has(key))return null;seen.add(key);
-   const facts=[description+'.',birth?'سال تولد: '+birth+(death?'؛ سال درگذشت: '+death+'.':'.'):'خاستگاه: '+country+'.',''];
-   return {name,prompt:facts.filter(Boolean).join(' '),country};
-  }).filter(Boolean).filter(x=>!x.birth||Number(x.birth)<1945);
-  if(composerBank.length<4)throw new Error('دادهٔ کافی از بانک آهنگسازان دریافت نشد.');
-  return composerBank;
- })();
- try{return await composerBankPromise}catch(e){composerBankPromise=null;throw e}
+const composerFacts=[
+{name:'آنتونیو ویوالدی',period:'باروک',birth:'۱۶۷۸',death:'۱۷۴۱',works:['چهار فصل','گلوریا در ر ماژور','کنسرتو ویولن در لا مینور'],nickname:'کشیش سرخ‌مو',personal:'کشیش کاتولیک و ویولنیست ونیزی بود و سال‌ها در آموزشگاه اوسپداله دلا پیتا به آموزش دختران پرداخت.'},
+{name:'یوهان سباستیان باخ',period:'باروک',birth:'۱۶۸۵',death:'۱۷۵۰',works:['هنر فوگ','پاسیون به روایت متی','کنسرتوهای براندنبورگ'],nickname:'پدر موسیقی',personal:'از خانواده‌ای بزرگ از موسیقی‌دانان برخاست و دو بار ازدواج کرد؛ صاحب بیست فرزند بود که شماری از آنان در کودکی درگذشتند.'},
+{name:'گئورگ فریدریش هندل',period:'باروک',birth:'۱۶۸۵',death:'۱۷۵۹',works:['مسیحا','موسیقی آب','موسیقی آتش‌بازی سلطنتی'],nickname:'آهنگساز اوراتوریو مسیحا',personal:'در آلمان زاده شد و بخش مهمی از زندگی حرفه‌ای خود را در لندن گذراند؛ در سال‌های پایانی نابینا شد.'},
+{name:'یوهان پاخلبل',period:'باروک',birth:'۱۶۵۳',death:'۱۷۰۶',works:['کانن در ر ماژور','چاکون در فا مینور','توکاتا در می مینور'],nickname:'آهنگساز کانن مشهور',personal:'آهنگساز و نوازندهٔ ارگ آلمانی بود و در نورنبرگ و ارفورت فعالیت کرد.'},
+{name:'آرکانجلو کورلی',period:'باروک',birth:'۱۶۵۳',death:'۱۷۱۳',works:['لا فولیا','دوازده کنسرتو گروسی اپوس ۶','سونات‌های کلیسایی اپوس ۳'],nickname:'پدر کنسرتو گروسو',personal:'ویولنیست ایتالیایی بود و در رم زیر حمایت چندین حامی اشرافی فعالیت می‌کرد.'},
+{name:'گئورگ فیلیپ تلِمان',period:'باروک',birth:'۱۶۸۱',death:'۱۷۶۷',works:['جدول موسیقی','کنسرتو ویولا در سل ماژور','اپرای پاریس'],nickname:'پرکارترین آهنگساز زمان خود',personal:'با وجود مخالفت خانواده در جوانی موسیقی را آموخت و در هامبورگ مدیر موسیقی چند کلیسا شد.'},
+{name:'ژان فیلیپ رامو',period:'باروک',birth:'۱۶۸۳',death:'۱۷۶۴',works:['کاستور و پولُکس','هیپولیت و آریسی','پلاته'],nickname:'استاد اپرای باروک فرانسه',personal:'پیش از شهرت به عنوان آهنگساز اپرا، نوازندهٔ ارگ و نظریه‌پرداز موسیقی بود.'},
+{name:'دومنیکو اسکارلاتی',period:'باروک',birth:'۱۶۸۵',death:'۱۷۵۷',works:['۵۵۵ سونات برای ساز شستی‌دار','سونات در ر مینور کی ۱۴۱','سونات در ر ماژور کی ۹۶'],nickname:'استاد سونات‌های تک‌موومانی',personal:'بخش بزرگی از عمر حرفه‌ای خود را در خدمت دربار پرتغال و سپس اسپانیا گذراند.'},
+{name:'یوزف هایدن',period:'کلاسیک',birth:'۱۷۳۲',death:'۱۸۰۹',works:['سمفونی وداع','سمفونی شگفتی','آفرینش'],nickname:'پدر سمفونی',personal:'سال‌های طولانی در خدمت خاندان استرهازی بود و با موتسارت دوستی نزدیک داشت.'},
+{name:'ولفگانگ آمادئوس موتسارت',period:'کلاسیک',birth:'۱۷۵۶',death:'۱۷۹۱',works:['فلوت سحرآمیز','عروسی فیگارو','رکوئیم در ر مینور'],nickname:'کودک نابغه',personal:'از کودکی همراه پدر در سفرهای کنسرتی اروپا بود و با کنستانتسه وبر ازدواج کرد.'},
+{name:'لودویگ فان بتهوون',period:'کلاسیک',birth:'۱۷۷۰',death:'۱۸۲۷',works:['سمفونی پنجم','سمفونی نهم','سونات مهتاب'],nickname:'قهرمان موسیقی کلاسیک و رمانتیک',personal:'به‌تدریج شنوایی خود را از دست داد، اما بخش بزرگی از آثار مهمش را پس از آغاز ناشنوایی نوشت.'},
+{name:'کریستف ویلیبالد گلوک',period:'کلاسیک',birth:'۱۷۱۴',death:'۱۷۸۷',works:['اورفئو و اوریدیسه','آلچسته','ایفیژنی در تائورید'],nickname:'اصلاح‌گر اپرا',personal:'کوشید اپرا را از تزئینات نمایشی اضافی دور کند و بر پیوند درام و موسیقی تأکید داشت.'},
+{name:'فرانتس شوبرت',period:'رمانتیک',birth:'۱۷۹۷',death:'۱۸۲۸',works:['سفر زمستانی','سمفونی ناتمام','ماهی قزل‌آلا'],nickname:'استاد لید',personal:'در وین زندگی کرد و با وجود عمر کوتاهش بیش از ششصد لید و آثار فراوان مجلسی نوشت.'},
+{name:'فردریک شوپن',period:'رمانتیک',birth:'۱۸۱۰',death:'۱۸۴۹',works:['بالاد شمارهٔ یک','مارش سوگواری','اتود انقلابی'],nickname:'شاعر پیانو',personal:'در لهستان زاده شد و بیشتر سال‌های بزرگسالی را در پاریس گذراند؛ رابطهٔ پرآوازه‌ای با ژرژ ساند داشت.'},
+{name:'روبرت شومان',period:'رمانتیک',birth:'۱۸۱۰',death:'۱۸۵۶',works:['کارناوال','صحنه‌هایی از کودکی','کنسرتو پیانو در لا مینور'],nickname:'آهنگساز شاعر رمانتیک',personal:'با کلارا ویک، پیانیست برجسته، ازدواج کرد و نشریهٔ موسیقی نو را بنیان گذاشت.'},
+{name:'فرانتس لیست',period:'رمانتیک',birth:'۱۸۱۱',death:'۱۸۸۶',works:['سونات پیانو در سی مینور','لالایی','راپسودی مجار شمارهٔ ۲'],nickname:'پادشاه پیانو',personal:'پیانیست مجارستانی بود که با اجراهای نمایشی خود تب «لیستومانیا» را در اروپا برانگیخت.'},
+{name:'فلیکس مندلسون',period:'رمانتیک',birth:'۱۸۰۹',death:'۱۸۴۷',works:['رویای شب نیمهٔ تابستان','کنسرتو ویولن در می مینور','سمفونی ایتالیایی'],nickname:'احیاگر موسیقی باخ',personal:'از خانواده‌ای مرفه و فرهنگی برخاست و در احیای اجرای آثار باخ در سدهٔ نوزدهم نقش مهمی داشت.'},
+{name:'یوهانس برامس',period:'رمانتیک',birth:'۱۸۳۳',death:'۱۸۹۷',works:['رکوئیم آلمانی','سمفونی اول','رقص‌های مجارستانی'],nickname:'وارث سنت بتهوون',personal:'با کلارا شومان دوستی عمیقی داشت و هرگز ازدواج نکرد.'},
+{name:'پیتر ایلیچ چایکوفسکی',period:'رمانتیک',birth:'۱۸۴۰',death:'۱۸۹۳',works:['دریاچهٔ قو','فندق‌شکن','کنسرتو پیانو شمارهٔ یک'],nickname:'آهنگساز دریاچهٔ قو',personal:'آهنگساز روس بود که با وجود موفقیت جهانی، دوره‌هایی از اضطراب و بحران شخصی را تجربه کرد.'}
+];
+function loadComposerBank(){composerBank=composerFacts;return Promise.resolve(composerBank)}
+function persianNumber(v){return String(v).replace(/[0-9]/g,d=>'۰۱۲۳۴۵۶۷۸۹'[Number(d)])}
+function makeComposerQuestion(){
+ const item=composerBank[Math.floor(Math.random()*composerBank.length)],kind=Math.floor(Math.random()*5);let prompt='';
+ if(kind===0)prompt='قطعهٔ «'+item.works[Math.floor(Math.random()*item.works.length)]+'» اثر کدام آهنگساز است؟';
+ if(kind===1)prompt='تولد این آهنگساز در سال '+item.birth+' میلادی ثبت شده است. او کیست؟';
+ if(kind===2)prompt='این آهنگساز در سال '+item.death+' میلادی درگذشت. نام او چیست؟';
+ if(kind===3)prompt='کدام آهنگساز با لقب «'+item.nickname+'» شناخته می‌شود؟';
+ if(kind===4)prompt='کدام گزینه دربارهٔ زندگی شخصی '+item.name+' درست است؟';
+ const options=shuffleList([item.name,...shuffleList(composerBank.filter(x=>x.name!==item.name)).slice(0,3).map(x=>x.name)]);
+ if(kind===4){const facts=shuffleList(composerBank.filter(x=>x.name!==item.name)).slice(0,3).map(x=>x.personal);const all=shuffleList([item.personal,...facts]);return {prompt:'کدام‌یک از این اطلاعات دربارهٔ '+item.name+' درست است؟',options:all,correct:all.indexOf(item.personal),kind}}
+ return {prompt,options,correct:options.indexOf(item.name),kind};
 }
-function renderQuestion(type){
- const area=document.getElementById('gameArea');
- if(gameIndex>=gameSet.length){
-  saveScore(type,gameScore);
-  area.innerHTML='<div class="empty"><div class="score">'+gameScore+' / '+gameSet.length+'</div><h3>بازی تمام شد!</h3><p>امتیازت ثبت شد.</p><button class="btn" onclick="startGame(\''+type+'\')">دوباره بازی کن</button></div>';
-  renderBoard();return;
- }
- const q=gameSet[gameIndex];
- area.innerHTML='<span class="pill">پرسش '+(gameIndex+1)+' از '+gameSet.length+'</span><div class="progress"><i style="width:'+(gameIndex/gameSet.length*100)+'%"></i></div><div class="card" style="line-height:2;margin-top:14px">'+escapeHtml(q.prompt)+'</div><h3 style="line-height:1.9;margin:14px 0">این اطلاعات دربارهٔ کدام آهنگساز است؟</h3><div class="gamechoices">'+q.options.map((a,i)=>'<button class="choice" onclick="answer('+i+',\''+type+'\')">'+escapeHtml(a)+'</button>').join('')+'</div><p class="muted" style="margin-top:12px">امتیاز: '+gameScore+'</p>';
+function renderComposerQuestion(){
+ const area=document.getElementById('gameArea'),q=makeComposerQuestion();
+ area.innerHTML='<span class="pill">امتیاز: '+persianNumber(gameScore)+'</span><div class="card" style="line-height:2;margin-top:14px">'+escapeHtml(q.prompt)+'</div><div class="gamechoices" style="grid-template-columns:1fr;gap:9px">'+q.options.map((a,i)=>'<button class="choice" style="text-align:right;line-height:1.8" onclick="answerComposer('+i+','+q.correct+',this)">'+escapeHtml(a)+'</button>').join('')+'</div>';
 }
-function closeGamePage(){clearInterval(gameTimer);go('games')}
+function endComposerGame(){
+ if(composerBusy)return;composerBusy=true;saveScore('composer',gameScore);
+ document.getElementById('gameArea').innerHTML='<div class="empty"><div class="score">'+persianNumber(gameScore)+'</div><h2 style="color:#c0392b">باختی!</h2><p>امتیاز این دور به حساب امتیازاتت اضافه شد.</p><button class="btn" onclick="startGame(\'composer\')">دوباره بازی کن</button></div>';renderBoard();
+}
+function answerComposer(n,correct,button){
+ if(composerBusy)return;const buttons=[...document.querySelectorAll('#gameArea .choice')];buttons.forEach(b=>b.disabled=true);
+ if(n===correct){button.style.background='#d8f2df';button.style.borderColor='#16833c';button.style.color='#12652f';gameScore++;setTimeout(()=>{if(!composerBusy)renderComposerQuestion()},450)}
+ else{button.style.background='#f8d7da';button.style.borderColor='#c62828';button.style.color='#9d1717';const right=buttons[correct];if(right){right.style.background='#d8f2df';right.style.borderColor='#16833c';right.style.color='#12652f'}setTimeout(endComposerGame,850)}
+}
+function closeGamePage(){clearInterval(gameTimer);composerBusy=false;go('games')}
 async function startGame(type){
  go('gamePlay');const area=document.getElementById('gameArea');area.style.display='block';
- document.getElementById('gamePageTitle').textContent=type==='notes'?'نت‌خوانی ۶۰ ثانیه‌ای':'حدس نام آهنگساز';
+ document.getElementById('gamePageTitle').textContent=type==='notes'?'نت‌خوانی ۶۰ ثانیه‌ای':'دانش آهنگسازان';
  if(type==='notes'){area.innerHTML='<div class="empty">بازی نت‌خوانی در حال آماده‌سازی…</div>';startNotes();return}
  if(type!=='composer'){area.innerHTML='<div class="empty">این بازی در دسترس نیست.</div>';return}
- area.innerHTML='<div class="empty">در حال دریافت بانک آهنگسازان اروپایی از Wikidata…</div>';
- try{
-  const bank=await loadComposerBank(),round=shuffleList(bank).slice(0,10);
-  gameSet=round.map(item=>{const wrong=shuffleList(bank.filter(x=>x.name!==item.name)).slice(0,3).map(x=>x.name);const options=shuffleList([item.name,...wrong]);return {prompt:item.prompt,answer:item.name,options,correct:options.indexOf(item.name)}});
-  gameIndex=0;gameScore=0;renderQuestion(type);
- }catch(e){area.innerHTML='<div class="empty">بانک آهنگسازان بارگذاری نشد.<br>'+escapeHtml(e.message)+'<div class="btnrow" style="justify-content:center"><button class="btn" onclick="startGame(\'composer\')">تلاش دوباره</button></div></div>'}
+ composerBusy=false;gameScore=0;area.innerHTML='<div class="empty">در حال آماده‌سازی پرسش‌ها…</div>';
+ await loadComposerBank();renderComposerQuestion();
 }
-function answer(n,type){if(n===gameSet[gameIndex].correct)gameScore++;gameIndex++;renderQuestion(type)}
+function answer(n,type){if(n===gameSet[gameIndex]?.correct)gameScore++;gameIndex++;renderQuestion(type)}
 function monthKey(){const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)}
 function saveScore(type,score){if(apiToken)api('/scores','POST',{game:type,score}).then(renderBoard).catch(e=>console.warn(e));const key='tenace_scores_'+monthKey();const all=JSON.parse(localStorage.getItem(key)||'[]');all.push({game:type,score,date:Date.now()});localStorage.setItem(key,JSON.stringify(all))}
-function renderBoard(){if(apiToken){const now=new Date();const prev=new Date(now.getFullYear(),now.getMonth()-1,1);const period=prev.getFullYear()+'-'+String(prev.getMonth()+1).padStart(2,'0');Promise.all([api('/leaderboard/notes'),api('/leaderboard/notes?period='+period)]).then(([current,last])=>{const el=document.getElementById('leaderboard');if(!el)return;const champion=last.leaderboard[0];const currentHtml=current.leaderboard.length?current.leaderboard.slice(0,5).map(x=>x.rank+'. '+escapeHtml(x.user.display_name)+' — '+x.score+' امتیاز').join('<br>'):'هنوز امتیازی در ماه جاری ثبت نشده است.';const championHtml=champion?'<div class="member" style="margin-top:14px"><img class="avatar" style="object-fit:cover" src="'+escapeHtml(champion.user.avatar)+'" alt=""><div><b>قهرمان ماه گذشته: '+escapeHtml(champion.user.display_name)+'</b><small>'+champion.score+' امتیاز · نفر اول ماه '+period+'</small></div></div>':'<p class="muted">قهرمان ماه گذشته هنوز مشخص نشده است.</p>';el.innerHTML='<b>جدول ماه جاری</b><p>'+currentHtml+'</p><b>قهرمان ماه گذشته</b>'+championHtml}).catch(()=>{});return}const all=JSON.parse(localStorage.getItem('tenace_scores_'+monthKey())||'[]');document.getElementById('leaderboard').innerHTML=all.length?all.sort((a,b)=>b.score-a.score).slice(0,5).map((x,i)=>(i+1)+'. '+({composer:'حدس نام آهنگساز',notes:'نت‌خوانی'}[x.game]||'بازی موسیقایی')+' — '+x.score+' امتیاز').join('<br>'):'برای جدول امتیازات مشترک وارد حساب شو.'}
+function renderBoard(){if(apiToken){const now=new Date();const prev=new Date(now.getFullYear(),now.getMonth()-1,1);const period=prev.getFullYear()+'-'+String(prev.getMonth()+1).padStart(2,'0');Promise.all([api('/leaderboard/notes'),api('/leaderboard/notes?period='+period)]).then(([current,last])=>{const el=document.getElementById('leaderboard');if(!el)return;const champion=last.leaderboard[0];const currentHtml=current.leaderboard.length?current.leaderboard.slice(0,5).map(x=>x.rank+'. '+escapeHtml(x.user.display_name)+' — '+x.score+' امتیاز').join('<br>'):'هنوز امتیازی در ماه جاری ثبت نشده است.';const championHtml=champion?'<div class="member" style="margin-top:14px"><img class="avatar" style="object-fit:cover" src="'+escapeHtml(champion.user.avatar)+'" alt=""><div><b>قهرمان ماه گذشته: '+escapeHtml(champion.user.display_name)+'</b><small>'+champion.score+' امتیاز · نفر اول ماه '+period+'</small></div></div>':'<p class="muted">قهرمان ماه گذشته هنوز مشخص نشده است.</p>';el.innerHTML='<b>جدول ماه جاری</b><p>'+currentHtml+'</p><b>قهرمان ماه گذشته</b>'+championHtml}).catch(()=>{});return}const all=JSON.parse(localStorage.getItem('tenace_scores_'+monthKey())||'[]');document.getElementById('leaderboard').innerHTML=all.length?all.sort((a,b)=>b.score-a.score).slice(0,5).map((x,i)=>(i+1)+'. '+({composer:'دانش آهنگسازان',notes:'نت‌خوانی'}[x.game]||'بازی موسیقایی')+' — '+x.score+' امتیاز').join('<br>'):'برای جدول امتیازات مشترک وارد حساب شو.'}
 const noteNames=['می','فا','سل','لا','سی','دو','ر'];let noteStart=0,noteCorrect=0,noteCurrent=0,notePosition=0,notePreviousLetter=-1,noteTick=null;
 const noteLetters=['فا','سل','لا','سی','دو','ر','می'];
 function startNotes(){clearInterval(gameTimer);noteCorrect=0;notePreviousLetter=-1;const area=document.getElementById('gameArea');area.innerHTML='<div style="text-align:center;padding:18px 8px"><div style="font-size:42px;color:var(--teal);margin-bottom:8px">𝄞</div><h2>نت‌خوانی ۶۰ ثانیه‌ای</h2><p class="muted">برای آماده شدن، دکمهٔ شروع را بزن.</p><button class="btn" onclick="beginNoteCountdown()">شروع بازی</button></div>';}
