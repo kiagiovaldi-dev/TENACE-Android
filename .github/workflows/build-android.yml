@@ -223,15 +223,55 @@ jobs:
               s=s.replace('</application>', receiver+'\n    </application>')
           p.write_text(s)
           PY
-      - name: Build debug APK
+      - name: Configure permanent app signing and version
+        env:
+          TENACE_KEYSTORE_BASE64: ${{ secrets.TENACE_KEYSTORE_BASE64 }}
+          TENACE_STORE_PASSWORD: ${{ secrets.TENACE_STORE_PASSWORD }}
+          TENACE_KEY_PASSWORD: ${{ secrets.TENACE_KEY_PASSWORD }}
+          TENACE_KEY_ALIAS: ${{ secrets.TENACE_KEY_ALIAS }}
+          BUILD_NUMBER: ${{ github.run_number }}
+        run: |
+          test -n "$TENACE_KEYSTORE_BASE64" || (echo "Missing TENACE_KEYSTORE_BASE64 repository secret" && exit 1)
+          test -n "$TENACE_STORE_PASSWORD" || (echo "Missing TENACE_STORE_PASSWORD repository secret" && exit 1)
+          test -n "$TENACE_KEY_PASSWORD" || (echo "Missing TENACE_KEY_PASSWORD repository secret" && exit 1)
+          test -n "$TENACE_KEY_ALIAS" || (echo "Missing TENACE_KEY_ALIAS repository secret" && exit 1)
+          echo "$TENACE_KEYSTORE_BASE64" | base64 --decode > android/app/tenace-release.jks
+          python - <<'PY'
+          from pathlib import Path
+          import os, re
+          p = Path('android/app/build.gradle')
+          s = p.read_text()
+          s = re.sub(r'versionCode\\s+\\d+', 'versionCode ' + os.environ['BUILD_NUMBER'], s, count=1)
+          s = re.sub(r'versionName\\s+"[^"]+"', 'versionName "1.0.' + os.environ['BUILD_NUMBER'] + '"', s, count=1)
+          signing = '''
+              signingConfigs {
+                  release {
+                      storeFile file("tenace-release.jks")
+                      storePassword System.getenv("TENACE_STORE_PASSWORD")
+                      keyAlias System.getenv("TENACE_KEY_ALIAS")
+                      keyPassword System.getenv("TENACE_KEY_PASSWORD")
+                  }
+              }
+          '''
+          if 'signingConfigs {' not in s:
+              s = s.replace('    buildTypes {', signing + '\\n    buildTypes {', 1)
+          s = s.replace('        release {', '        release {\\n            signingConfig signingConfigs.release', 1)
+          p.write_text(s)
+          print('Permanent signing configured; versionCode=' + os.environ['BUILD_NUMBER'])
+          PY
+      - name: Build signed release APK
         working-directory: android
+        env:
+          TENACE_STORE_PASSWORD: ${{ secrets.TENACE_STORE_PASSWORD }}
+          TENACE_KEY_PASSWORD: ${{ secrets.TENACE_KEY_PASSWORD }}
+          TENACE_KEY_ALIAS: ${{ secrets.TENACE_KEY_ALIAS }}
         run: |
           chmod +x gradlew
-          ./gradlew --no-daemon assembleDebug
-      - name: Upload APK
+          ./gradlew --no-daemon assembleRelease
+      - name: Upload signed APK
         uses: actions/upload-artifact@v4
         with:
           name: TENACE-Android-APK
-          path: android/app/build/outputs/apk/debug/*.apk
+          path: android/app/build/outputs/apk/release/*.apk
           if-no-files-found: error
-          retention-days: 14
+          retention-days: 30
