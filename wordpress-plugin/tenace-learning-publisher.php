@@ -113,7 +113,8 @@ final class TENACE_Learning_Publisher {
             'date' => get_post_time('c', true, $post),
             'author' => get_the_author_meta('display_name', $post->post_author),
             'placements' => array_values(array_intersect($placements, self::PLACEMENTS)),
-            'image' => get_the_post_thumbnail_url($post->ID, 'large') ?: ''
+            'image' => get_the_post_thumbnail_url($post->ID, 'large') ?: '',
+            'status' => $post->post_status
         ];
     }
 
@@ -129,6 +130,7 @@ final class TENACE_Learning_Publisher {
             'post_type' => self::TYPE,
             'post_status' => 'publish',
             'posts_per_page' => 100,
+            'post_status' => $all ? ['publish','draft','future','pending'] : 'publish',
             'orderby' => 'date',
             'order' => 'DESC',
             'no_found_rows' => true
@@ -148,13 +150,25 @@ final class TENACE_Learning_Publisher {
             return new WP_Error('tenace_invalid_post', 'عنوان و متن مطلب الزامی است.', ['status' => 400]);
         }
         $placements = self::normalize_placements($request->get_param('placements'));
+        $status = sanitize_key((string)$request->get_param('status'));
+        if (!in_array($status, ['publish','draft','future'], true)) $status = 'publish';
+        $publish_at = sanitize_text_field((string)$request->get_param('publish_at'));
+        $date = '';
+        if ($status === 'future') {
+            $stamp = $publish_at ? strtotime($publish_at) : false;
+            if (!$stamp || $stamp <= current_time('timestamp')) {
+                return new WP_Error('tenace_schedule', 'برای زمان‌بندی، تاریخ و ساعت آینده انتخاب کن.', ['status' => 400]);
+            }
+            $date = wp_date('Y-m-d H:i:s', $stamp);
+        }
         $args = [
             'post_type' => self::TYPE,
-            'post_status' => 'publish',
+            'post_status' => $status,
             'post_title' => $title,
             'post_content' => $content,
             'post_author' => get_current_user_id()
         ];
+        if ($date) $args['post_date'] = $date;
         if ($id) $args['ID'] = $id;
         $post_id = $id ? wp_update_post($args, true) : wp_insert_post($args, true);
         if (is_wp_error($post_id)) return $post_id;
