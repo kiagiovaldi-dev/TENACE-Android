@@ -35,6 +35,28 @@ jobs:
         run: |
           if [ ! -d android ]; then npx cap add android; fi
           npx cap sync android
+      - name: Set correct TENACE app display name
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import xml.etree.ElementTree as ET
+          p = Path('android/app/src/main/res/values/strings.xml')
+          p.parent.mkdir(parents=True, exist_ok=True)
+          if p.exists():
+              tree = ET.parse(p)
+              root = tree.getroot()
+          else:
+              root = ET.Element('resources')
+              tree = ET.ElementTree(root)
+          for key in ('app_name', 'title_activity_main'):
+              item = root.find(f"string[@name='{key}']")
+              if item is None:
+                  item = ET.SubElement(root, 'string', {'name': key})
+              item.text = 'TENACE'
+          ET.indent(tree, space='    ')
+          tree.write(p, encoding='utf-8', xml_declaration=True)
+          print('Launcher/app label fixed to TENACE (no debug suffix).')
+          PY
       - name: Download requested TENACE launcher icon
         run: |
           mkdir -p assets
