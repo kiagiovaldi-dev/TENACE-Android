@@ -17,3 +17,6 @@ npx cap open android
 
 
 Android build workflow is configured in `.github/workflows/build-android.yml`.
+
+
+<!-- Trigger signed Android build after repository secrets were configured. -->
