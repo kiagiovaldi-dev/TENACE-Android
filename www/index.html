@@ -132,15 +132,15 @@ async function loadComposerBank(){
  if(composerBank.length)return composerBank;
  if(composerBankPromise)return composerBankPromise;
  composerBankPromise=(async()=>{
-  const sparql='SELECT ?item ?itemLabel ?itemDescription ?birth ?death ?countryLabel ?workLabel WHERE { ?item wdt:P106/wdt:P279* wd:Q36834; wdt:P19/wdt:P17 ?country. ?country wdt:P30 wd:Q46. OPTIONAL{?item wdt:P569 ?birth.} OPTIONAL{?item wdt:P570 ?death.} OPTIONAL{?item wdt:P800 ?work.} SERVICE wikibase:label { bd:serviceParam wikibase:language "fa,en". } } LIMIT 1000';
+  const sparql='SELECT DISTINCT ?item ?itemLabel ?itemDescription ?birth ?death ?countryLabel WHERE { ?item wdt:P106/wdt:P279* wd:Q36834; wdt:P19/wdt:P17 ?country. ?country wdt:P30 wd:Q46. OPTIONAL{?item wdt:P569 ?birth.} OPTIONAL{?item wdt:P570 ?death.} SERVICE wikibase:label { bd:serviceParam wikibase:language "fa,en". } } LIMIT 1000';
   const url='https://query.wikidata.org/sparql?format=json&query='+encodeURIComponent(sparql);
   const response=await fetch(url,{headers:{Accept:'application/sparql-results+json'}});
   if(!response.ok)throw new Error('دریافت بانک آهنگسازان ممکن نشد.');
   const json=await response.json(),seen=new Set();
   composerBank=(json.results.bindings||[]).map(x=>{
-   const name=x.itemLabel?.value||'',country=x.countryLabel?.value||'اروپا',description=x.itemDescription?.value||'آهنگساز اروپایی در تاریخ موسیقی کلاسیک و هنر موسیقی اروپا.',birth=x.birth?.value?.slice(0,4)||'',death=x.death?.value?.slice(0,4)||'',work=x.workLabel?.value||'';
+   const name=x.itemLabel?.value||'',country=x.countryLabel?.value||'اروپا',description=x.itemDescription?.value||'آهنگساز اروپایی در تاریخ موسیقی کلاسیک و هنر موسیقی اروپا.',birth=x.birth?.value?.slice(0,4)||'',death=x.death?.value?.slice(0,4)||'',work='';
    const key=name.toLocaleLowerCase('fa');if(!name||seen.has(key))return null;seen.add(key);
-   const facts=[description+'.',birth?'سال تولد: '+birth+(death?'؛ سال درگذشت: '+death+'.':'.'):'خاستگاه: '+country+'.',work?'از آثار شناخته‌شده: '+work+'.':''];
+   const facts=[description+'.',birth?'سال تولد: '+birth+(death?'؛ سال درگذشت: '+death+'.':'.'):'خاستگاه: '+country+'.',''];
    return {name,prompt:facts.filter(Boolean).join(' '),country};
   }).filter(Boolean);
   if(composerBank.length<4)throw new Error('دادهٔ کافی از بانک آهنگسازان دریافت نشد.');
