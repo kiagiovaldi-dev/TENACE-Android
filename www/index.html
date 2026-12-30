@@ -142,7 +142,7 @@ async function loadComposerBank(){
    const key=name.toLocaleLowerCase('fa');if(!name||seen.has(key))return null;seen.add(key);
    const facts=[description+'.',birth?'سال تولد: '+birth+(death?'؛ سال درگذشت: '+death+'.':'.'):'خاستگاه: '+country+'.',''];
    return {name,prompt:facts.filter(Boolean).join(' '),country};
-  }).filter(Boolean);
+  }).filter(Boolean).filter(x=>!x.birth||Number(x.birth)<1945);
   if(composerBank.length<4)throw new Error('دادهٔ کافی از بانک آهنگسازان دریافت نشد.');
   return composerBank;
  })();
