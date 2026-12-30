@@ -39,6 +39,20 @@ let currentPage='home';
 history.replaceState({tenacePage:'home'},'',location.href);
 function go(id,fromPop=false){if(!fromPop&&id!==currentPage)history.pushState({tenacePage:id},'',location.href);currentPage=id;document.querySelectorAll('.page').forEach(x=>x.classList.toggle('active',x.id===id));if(id==='memories')loadMemories();document.querySelectorAll('.nav button').forEach(x=>x.classList.toggle('active',x.dataset.page===id||id==='gamePlay'&&x.dataset.page==='games'));document.getElementById('heroTitle').innerHTML=({home:'به خانوادهٔ تناچه خوش آمدی',family:'خانوادهٔ موسیقایی تناچه',games:'بازی و موسیقی',gamePlay:'بازی موسیقایی',memories:'خاطرات مشترک',profile:'حساب کاربری',admin:'مدیریت تناچه',members:'اعضای تناچه',teacher:'استاد تناچه',calendar:'تقویم موسیقی'})[id]+'<small>موسیقی، خاطره و همراهی</small>';window.scrollTo(0,0)}
 window.addEventListener('popstate',e=>{const target=e.state&&e.state.tenacePage;if(target){go(target,true)}else{go('home',true)}});
+// Native Android hardware Back handling through Capacitor App plugin.
+try{
+ const NativeApp=window.Capacitor&&window.Capacitor.registerPlugin?window.Capacitor.registerPlugin('App'):null;
+ if(NativeApp&&NativeApp.addListener){
+  NativeApp.addListener('backButton',()=>{
+   const lightbox=document.getElementById('memoryLightbox');
+   if(document.getElementById('drawer').classList.contains('open')){closeMenu();return;}
+   if(lightbox&&lightbox.classList.contains('open')){closeMemoryPhoto();return;}
+   if(currentPage!=='home'){history.back();return;}
+   NativeApp.exitApp();
+  });
+ }
+}catch(err){console.error('TENACE native Back handler:',err);}
+
 document.querySelectorAll('[data-page]').forEach(b=>b.onclick=()=>go(b.dataset.page));document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>go(b.dataset.go));
 document.getElementById('menuBtn').onclick=()=>document.getElementById('drawer').classList.add('open');document.getElementById('closeDrawer').onclick=closeMenu;document.getElementById('drawer').onclick=e=>{if(e.target.id==='drawer')closeMenu()};
 
