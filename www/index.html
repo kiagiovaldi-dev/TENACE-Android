@@ -198,10 +198,15 @@ function answerComposer(n,correct,button){
 function closeGamePage(){clearInterval(gameTimer);composerBusy=false;go('games')}
 async function startGame(type){
  go('gamePlay');const area=document.getElementById('gameArea');area.style.display='block';
- document.getElementById('gamePageTitle').textContent=type==='notes'?'نت‌خوانی ۶۰ ثانیه‌ای':'دانش آهنگسازان';
+ document.getElementById('gamePageTitle').textContent=type==='notes'?'نت‌خوانی ۶۰ ثانیه‌ای':'حدس نام آهنگساز';
  if(type==='notes'){area.innerHTML='<div class="empty">بازی نت‌خوانی در حال آماده‌سازی…</div>';startNotes();return}
  if(type!=='composer'){area.innerHTML='<div class="empty">این بازی در دسترس نیست.</div>';return}
- composerBusy=false;gameScore=0;area.innerHTML='<div class="empty">در حال آماده‌سازی پرسش‌ها…</div>';
+ clearInterval(gameTimer);composerBusy=false;gameScore=0;
+ area.innerHTML='<div style="text-align:center;padding:22px 8px"><div style="font-size:48px;color:var(--teal);margin-bottom:10px">🎼</div><h2>حدس نام آهنگساز</h2><p class="muted" style="line-height:2">به پرسش‌ها دربارهٔ آثار، زندگی و لقب آهنگسازان اروپایی پاسخ بده. بازی تا اولین پاسخ اشتباه ادامه دارد.</p><button class="btn" onclick="beginComposerGame()">شروع بازی</button></div>';
+}
+async function beginComposerGame(){
+ const area=document.getElementById('gameArea');composerBusy=false;gameScore=0;
+ area.innerHTML='<div class="empty">در حال آماده‌سازی پرسش‌ها…</div>';
  await loadComposerBank();renderComposerQuestion();
 }
 function answer(n,type){if(n===gameSet[gameIndex]?.correct)gameScore++;gameIndex++;renderQuestion(type)}
