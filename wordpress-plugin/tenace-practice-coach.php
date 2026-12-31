@@ -2,11 +2,11 @@
 /**
  * Plugin Name: TENACE Practice Coach
  * Description: Secure practice reports and teacher feedback for TENACE.
- * Version: 1.0.0
+ * Version: 1.0.1
  */
 if (!defined('ABSPATH')) exit;
 final class TENACE_Practice_Coach {
- const NS='tenace/v1'; const TYPE='tenace_practice_report';
+ const NS='tenace/v1'; const TYPE='tenace_practice';
  public static function init(){add_action('init',[__CLASS__,'type']);add_action('rest_api_init',[__CLASS__,'routes']);}
  public static function type(){register_post_type(self::TYPE,['labels'=>['name'=>'TENACE Practice Reports','singular_name'=>'Practice Report'],'public'=>false,'show_ui'=>true,'show_in_rest'=>false,'supports'=>['title','editor','author'],'capability_type'=>'post','map_meta_cap'=>true,'menu_icon'=>'dashicons-welcome-learn-more']);}
  private static function b64($s){return rtrim(strtr(base64_encode($s),'+/','-_'),'=');}
