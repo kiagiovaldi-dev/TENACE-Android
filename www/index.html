@@ -31,6 +31,18 @@
 <script>
 const BASE='https://tenaceorchestra.ir';
 function openSite(path){location.href=BASE+path}
+let remoteRefreshAt=0,remoteRefreshBusy=false;
+async function refreshRemoteData(){
+ if(remoteRefreshBusy||Date.now()-remoteRefreshAt<15000)return;
+ remoteRefreshBusy=true;remoteRefreshAt=Date.now();
+ try{
+  const jobs=[loadPosts()];
+  if(apiToken){jobs.push(loadMembers(),loadPlacementPosts(),loadCalendarEvents());if(currentPage==='profile')renderAccount();if(currentPage==='memories')jobs.push(loadMemories(true));renderBoard();}
+  await Promise.allSettled(jobs);
+ }finally{remoteRefreshBusy=false;}
+}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')refreshRemoteData();});
+
 function closeMenu(){document.getElementById('drawer').classList.remove('open')}
 let currentPage='home';
 history.replaceState({tenacePage:'home'},'',location.href);
@@ -40,6 +52,7 @@ window.addEventListener('popstate',e=>{const target=e.state&&e.state.tenacePage;
 try{
  const NativeApp=window.Capacitor&&window.Capacitor.registerPlugin?window.Capacitor.registerPlugin('App'):null;
  if(NativeApp&&NativeApp.addListener){
+  NativeApp.addListener('appStateChange',state=>{if(state&&state.isActive)refreshRemoteData();});
   NativeApp.addListener('backButton',()=>{
    const lightbox=document.getElementById('memoryLightbox');
    if(document.getElementById('drawer').classList.contains('open')){closeMenu();return;}
