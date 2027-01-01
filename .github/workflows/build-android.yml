@@ -10,7 +10,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: tenace-android-build
+  group: tenace-android-build-badge
   cancel-in-progress: true
 
 jobs:
