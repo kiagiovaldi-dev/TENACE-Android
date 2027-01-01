@@ -322,7 +322,7 @@ function renderDetectiveClue(){
  const st=detectiveState;if(!st)return;
  if(st.caseNo>=st.targets.length){finishDetectiveGame(true);return}
  const item=st.targets[st.caseNo],clue=detectiveClueText(item,st.clueNo);
- const distractors=shuffleList(composerFacts.filter(x=>x.name!==item.name)).slice(0,3).map(x=>x.name);
+ const detectiveEras=['باروک','کلاسیک','رمانتیک'];const distractors=shuffleList(composerFacts.filter(x=>x.name!==item.name&&detectiveEras.includes(x.period))).slice(0,3).map(x=>x.name);
  const options=shuffleList([item.name,...distractors]);
  st.currentCorrect=options.indexOf(item.name);
  const hearts='◆'.repeat(st.maxMistakes-st.mistakes)+'◇'.repeat(st.mistakes);
