@@ -2,7 +2,7 @@
 /**
  * Plugin Name: TENACE Companion API
  * Description: Secure REST API for TENACE member accounts, family posts, likes, comments and shared monthly game scores.
- * Version: 1.3.0
+ * Version: 1.3.1
  * Author: TENACE
  */
 if (!defined('ABSPATH')) exit;
