@@ -1,4 +1,4 @@
-name: Build TENACE WordPress Plugin
+name: Build TENACE WordPress Plugins
 on:
   workflow_dispatch:
   push:
@@ -10,14 +10,21 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Package plugin
+      - name: Package plugins
         run: |
-          mkdir -p package/tenace-notifications
+          mkdir -p package/tenace-notifications package/tenace-companion
           cp wordpress-plugin/tenace-notifications.php package/tenace-notifications/
+          cp wordpress-plugin/tenace-companion.php package/tenace-companion/tenace-companion.php
           cd package
           zip -r ../tenace-notifications-1.0.3.zip tenace-notifications
+          zip -r ../tenace-companion-1.3.0.zip tenace-companion
       - uses: actions/upload-artifact@v4
         with:
           name: TENACE-Notifications-1.0.3
           path: tenace-notifications-1.0.3.zip
+          retention-days: 30
+      - uses: actions/upload-artifact@v4
+        with:
+          name: TENACE-Companion-1.3.0
+          path: tenace-companion-1.3.0.zip
           retention-days: 30
