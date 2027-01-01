@@ -15,6 +15,7 @@ final class TENACE_Companion_API {
         add_action('rest_api_init', [__CLASS__, 'routes']);
         add_action('init', [__CLASS__, 'register_post_type']);
         add_action('admin_menu', [__CLASS__, 'security_menu']);
+        add_action('validate_password_reset', [__CLASS__, 'validate_reset_password'], 10, 2);
         register_activation_hook(__FILE__, [__CLASS__, 'activate']);
     }
 
@@ -124,6 +125,10 @@ final class TENACE_Companion_API {
 
     private static function valid_password($pass) {
         return strlen($pass)>=8 && preg_match('/[a-z]/',$pass) && preg_match('/[A-Z]/',$pass) && preg_match('/[0-9]/',$pass);
+    }
+    public static function validate_reset_password($errors, $user) {
+        $pass=(string)($_POST['pass1']??'');
+        if ($pass!=='' && !self::valid_password($pass)) $errors->add('tenace_password_policy','رمز باید حداقل ۸ کاراکتر و شامل حرف کوچک انگلیسی، حرف بزرگ انگلیسی و عدد باشد.');
     }
     public static function security_config() {
         return ['turnstile_site_key'=>(string)get_option('tenace_turnstile_site_key',''),'turnstile_enabled'=>(bool)get_option('tenace_turnstile_site_key','') && (bool)get_option('tenace_turnstile_secret_key','')];
