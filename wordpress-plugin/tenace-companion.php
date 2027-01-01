@@ -117,7 +117,6 @@ final class TENACE_Companion_API {
             'mobile'=>(string)get_user_meta($uid,'tenace_mobile',true),
             'bio'=>(string)get_user_meta($uid,'description',true),
             'avatar'=>(get_user_meta($uid,'tenace_avatar_id',true) ? wp_get_attachment_image_url((int)get_user_meta($uid,'tenace_avatar_id',true),'thumbnail') : get_avatar_url($uid,['size'=>256])),
-            'date_of_birth'=>(string)get_user_meta($uid,'tenace_date_of_birth',true),
             'role'=>user_can($uid,'manage_options')?'admin':'member'
         ];
     }
