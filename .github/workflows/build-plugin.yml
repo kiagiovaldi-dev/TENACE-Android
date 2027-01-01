@@ -1,0 +1,23 @@
+name: Build TENACE WordPress Plugin
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'wordpress-plugin/**'
+      - '.github/workflows/build-plugin.yml'
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Package plugin
+        run: |
+          mkdir -p package/tenace-notifications
+          cp wordpress-plugin/tenace-notifications.php package/tenace-notifications/
+          cd package
+          zip -r ../tenace-notifications-1.0.3.zip tenace-notifications
+      - uses: actions/upload-artifact@v4
+        with:
+          name: TENACE-Notifications-1.0.3
+          path: tenace-notifications-1.0.3.zip
+          retention-days: 30
