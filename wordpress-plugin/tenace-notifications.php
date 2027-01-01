@@ -2,7 +2,7 @@
 /**
  * Plugin Name: TENACE Notifications
  * Description: In-app notification center and Firebase Cloud Messaging for TENACE.
- * Version: 1.0.3
+ * Version: 1.0.5
  */
 if (!defined('ABSPATH')) exit;
 final class TENACE_Notifications {
@@ -47,11 +47,11 @@ final class TENACE_Notifications {
   foreach($users as $user){
    $dob=(string)get_user_meta($user->ID,'tenace_date_of_birth',true);
    if(!preg_match('/^\\d{4}-(\\d{2})-(\\d{2})$/',$dob,$m)||$m[1].'-'.$m[2]!==$today){continue;}
-   $marker='tenace_birthday_'.$year.'_'.$user->ID;if(get_option($marker,false)){$skipped++;continue;}
+   $marker='tenace_birthday_'.$year.'_'.$user->ID;if(!add_option($marker,'processing','',false)){$skipped++;continue;}
    $first=(string)get_user_meta($user->ID,'first_name',true);$name=$first!==''?$first:$user->display_name;
    $title='تولدت مبارک! 🎂';$body='روز تولدت مبارک '.$name.' عزیز! خانوادهٔ موسیقایی تناچه برات سالی پر از شادی، سلامتی و موسیقی آرزو می‌کنه. ❤️';
    $id=wp_insert_post(['post_type'=>self::TYPE,'post_status'=>'publish','post_title'=>$title,'post_content'=>$body],true);
-   if(is_wp_error($id)||!$id)continue;
+   if(is_wp_error($id)||!$id){delete_option($marker);continue;}
    update_post_meta($id,'_tn_url','family');update_post_meta($id,'_tn_recipient_user',(int)$user->ID);
    update_option($marker,(int)$id,false);$sent++;
    self::push($title,$body,'family',(int)$user->ID);
