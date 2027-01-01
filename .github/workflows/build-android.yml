@@ -37,22 +37,24 @@ jobs:
           npx cap sync android
       - name: Configure Firebase Cloud Messaging
         run: |
+          test -f google-services.json || (echo "Missing google-services.json in repository root" && exit 1)
           cp google-services.json android/app/google-services.json
           python - <<'PY'
           from pathlib import Path
-          import re
           root = Path('android/build.gradle')
-          s = root.read_text()
-          if 'com.google.gms:google-services' not in s:
-              s, n = re.subn(r"(classpath ['"]com\.android\\.tools:gradle:[^'"]+['"])", r"\1\n            classpath 'com.google.gms:google-services:4.4.2'", s, count=1)
-              if n != 1:
-                  raise SystemExit('Could not add Google Services Gradle classpath')
-              root.write_text(s)
+          lines = root.read_text().splitlines()
+          if not any('com.google.gms:google-services' in line for line in lines):
+              for i, line in enumerate(lines):
+                  if 'com.android.tools.build:gradle:' in line:
+                      lines.insert(i + 1, "        classpath 'com.google.gms:google-services:4.4.2'")
+                      break
+              else:
+                  raise SystemExit('Could not find Android Gradle plugin classpath')
+              root.write_text('\\n'.join(lines) + '\\n')
           app = Path('android/app/build.gradle')
-          a = app.read_text()
-          if "com.google.gms.google-services" not in a:
-              a += "\napply plugin: 'com.google.gms.google-services'\n"
-              app.write_text(a)
+          content = app.read_text()
+          if 'com.google.gms.google-services' not in content:
+              app.write_text(content + "\\napply plugin: 'com.google.gms.google-services'\\n")
           print('Firebase Android configuration and Google Services plugin applied.')
           PY
       - name: Set correct TENACE app display name
