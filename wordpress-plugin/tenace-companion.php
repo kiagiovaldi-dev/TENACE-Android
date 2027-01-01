@@ -70,6 +70,7 @@ final class TENACE_Companion_API {
         register_rest_route(self::NS, '/avatar', ['methods'=>'POST','callback'=>[__CLASS__,'avatar_upload']] + $auth);
         register_rest_route(self::NS, '/members', ['methods'=>'GET','callback'=>[__CLASS__,'members'],'permission_callback'=>[__CLASS__,'require_admin']]);
         register_rest_route(self::NS, '/feed', ['methods'=>'GET','callback'=>[__CLASS__,'feed']] + $auth);
+        register_rest_route(self::NS, '/feed/read', ['methods'=>'POST','callback'=>[__CLASS__,'mark_feed_read']] + $auth);
         register_rest_route(self::NS, '/posts', ['methods'=>'POST','callback'=>[__CLASS__,'create_post']] + $auth);
         register_rest_route(self::NS, '/posts/(?P<id>\d+)', ['methods'=>['POST','DELETE'],'callback'=>[__CLASS__,'mutate_post']] + $auth);
         register_rest_route(self::NS, '/posts/(?P<id>\d+)/like', ['methods'=>'POST','callback'=>[__CLASS__,'toggle_like']] + $auth);
@@ -260,21 +261,52 @@ final class TENACE_Companion_API {
         $q=new WP_User_Query(['role__in'=>['tenace_member','administrator'],'number'=>30,'paged'=>$page,'orderby'=>'registered','order'=>'DESC']);
         return ['members'=>array_map([__CLASS__,'user_data'],$q->get_results()),'total'=>(int)$q->get_total()];
     }
+    private static function family_unread_count($uid,$after) {
+        $args=['post_type'=>'tenace_post','post_status'=>'publish','posts_per_page'=>1,'fields'=>'ids','author__not_in'=>[(int)$uid],'date_query'=>[['after'=>$after,'inclusive'=>false]],'no_found_rows'=>false];
+        $q=new WP_Query($args);
+        return (int)$q->found_posts;
+    }
     public static function feed($r) {
+        $uid=self::uid();
+        $last=(string)get_user_meta($uid,'tenace_family_last_read',true);
+        if (!$last) {
+            $last=current_time('mysql',true);
+            update_user_meta($uid,'tenace_family_last_read',$last);
+        }
         $page=max(1,(int)$r->get_param('page'));
         $q=new WP_Query(['post_type'=>'tenace_post','post_status'=>'publish','posts_per_page'=>20,'paged'=>$page,'orderby'=>'date','order'=>'DESC']);
         $items=[];
         foreach($q->posts as $p) {
-            $uid=(int)$p->post_author;
-            $items[]=['id'=>(int)$p->ID,'content'=>wp_strip_all_tags($p->post_content),'date'=>get_post_time('c',true,$p),'author'=>self::user_data(get_user_by('id',$uid)),'likes'=>self::like_count($p->ID),'liked'=>self::liked($p->ID,self::uid()),'comments'=>get_comments_number($p->ID),'can_edit'=>((int)$p->post_author===self::uid() || current_user_can('manage_options'))];
+            $author=(int)$p->post_author;
+            $items[]=['id'=>(int)$p->ID,'content'=>wp_strip_all_tags($p->post_content),'date'=>get_post_time('c',true,$p),'author'=>self::user_data(get_user_by('id',$author)),'likes'=>self::like_count($p->ID),'liked'=>self::liked($p->ID,$uid),'comments'=>get_comments_number($p->ID),'can_edit'=>($author===$uid || current_user_can('manage_options'))];
         }
-        return ['posts'=>$items,'pages'=>(int)$q->max_num_pages];
+        return ['posts'=>$items,'pages'=>(int)$q->max_num_pages,'unread_count'=>self::family_unread_count($uid,$last)];
+    }
+    public static function mark_feed_read($r) {
+        update_user_meta(self::uid(),'tenace_family_last_read',current_time('mysql',true));
+        return ['unread_count'=>0];
+    }
+    private static function notify_family_post($post_id) {
+        if (!class_exists('TENACE_Notifications') || !method_exists('TENACE_Notifications','push')) return;
+        $post=get_post($post_id);
+        if (!$post) return;
+        $users=get_users(['role'=>'tenace_member','number'=>-1,'fields'=>['ID']]);
+        foreach($users as $user) {
+            $uid=(int)$user->ID;
+            if ($uid===(int)$post->post_author) continue;
+            $last=(string)get_user_meta($uid,'tenace_family_last_read',true);
+            if (!$last) $last='1970-01-01 00:00:00';
+            $count=self::family_unread_count($uid,$last);
+            if ($count<1) continue;
+            TENACE_Notifications::push('خبر تازه در خانوادهٔ تناچه','یک نوشتهٔ تازه در فید خانواده منتشر شده است.','family',$uid,$count);
+        }
     }
     public static function create_post($r) {
         $content=trim((string)$r->get_param('content'));
         if (!$content || mb_strlen($content)>5000) return new WP_Error('tenace_post','متن نوشته معتبر نیست.',['status'=>400]);
         $id=wp_insert_post(['post_type'=>'tenace_post','post_status'=>'publish','post_author'=>self::uid(),'post_content'=>sanitize_textarea_field($content)],true);
         if (is_wp_error($id)) return $id;
+        self::notify_family_post((int)$id);
         return new WP_REST_Response(['id'=>(int)$id],201);
     }
     public static function mutate_post($r) {
