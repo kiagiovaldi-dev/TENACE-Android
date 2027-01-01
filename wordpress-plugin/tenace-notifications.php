@@ -2,7 +2,7 @@
 /**
  * Plugin Name: TENACE Notifications
  * Description: In-app notification center and Firebase Cloud Messaging for TENACE.
- * Version: 1.0.5
+ * Version: 1.0.6
  */
 if (!defined('ABSPATH')) exit;
 final class TENACE_Notifications {
