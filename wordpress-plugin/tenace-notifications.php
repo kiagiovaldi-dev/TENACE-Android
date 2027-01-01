@@ -40,7 +40,36 @@ final class TENACE_Notifications {
  }
  static function access_token($sa){$now=time();$b=function($v){return rtrim(strtr(base64_encode($v),'+/','-_'),'=');};$h=$b(wp_json_encode(['alg'=>'RS256','typ'=>'JWT']));$c=$b(wp_json_encode(['iss'=>$sa['client_email'],'scope'=>'https://www.googleapis.com/auth/firebase.messaging','aud'=>'https://oauth2.googleapis.com/token','iat'=>$now,'exp'=>$now+3600]));$u=$h.'.'.$c;$key=openssl_pkey_get_private($sa['private_key']);if(!$key||!openssl_sign($u,$sig,$key,OPENSSL_ALGO_SHA256))return new WP_Error('fcm_sign','امضای کلید Firebase ناموفق بود.');$res=wp_remote_post('https://oauth2.googleapis.com/token',['timeout'=>20,'body'=>['grant_type'=>'urn:ietf:params:oauth:grant-type:jwt-bearer','assertion'=>$u.'.'.$b($sig)]]);if(is_wp_error($res))return $res;$d=json_decode(wp_remote_retrieve_body($res),true);return $d['access_token']??new WP_Error('fcm_oauth','دریافت مجوز Firebase ناموفق بود.');}
  static function clean_route($route){$route=sanitize_text_field((string)$route);$route=trim($route," /");$allowed=['home','family','games','gamePlay','memories','learning','teacher','teacherPractice','teacherReports','teacherPlan','upcoming','calendar','members','admin','notifications','profile'];return in_array($route,$allowed,true)?$route:'notifications';}
- static function push($title,$body,$url,$recipient=0,$badge_count=null){$sa=self::validate_service_account(get_option(self::OPT,''));if(is_wp_error($sa))return $sa;$access=self::access_token($sa);if(is_wp_error($access))return $access;$all_tokens=(array)get_option(self::TOKENS,[]);$tokens=$recipient?(isset($all_tokens[$recipient])?[$recipient=>$all_tokens[$recipient]]:[]):$all_tokens;$sent=0;$failed=0;foreach($tokens as $uid=>$entry){$token=$entry['token']??'';if(!$token)continue;$res=wp_remote_post('https://fcm.googleapis.com/v1/projects/'.rawurlencode($sa['project_id']).'/messages:send',['timeout'=>20,'headers'=>['Authorization'=>'Bearer '.$access,'Content-Type'=>'application/json'],'body'=>wp_json_encode(['message'=>['token'=>$token,'notification'=>['title'=>$title,'body'=>$body],'data'=>['route'=>self::clean_route($url)],'android'=>['priority'=>'HIGH','notification'=>($badge_count!==null?['notification_count'=>max(1,(int)$badge_count)]:new stdClass())]]])]);$code=is_wp_error($res)?0:wp_remote_retrieve_response_code($res);if($code>=200&&$code<300)$sent++;else{$failed++;if($code===404){unset($tokens[$uid]);unset($all_tokens[$uid]);}}}update_option(self::TOKENS,$recipient?$all_tokens:$tokens,false);return ['sent'=>$sent,'failed'=>$failed];}
+ static function push($title,$body,$url,$recipient=0,$badge_count=null){
+  $sa=self::validate_service_account(get_option(self::OPT,''));
+  if(is_wp_error($sa))return $sa;
+  $access=self::access_token($sa);
+  if(is_wp_error($access))return $access;
+  $all_tokens=(array)get_option(self::TOKENS,[]);
+  $tokens=$recipient?(isset($all_tokens[$recipient])?[$recipient=>$all_tokens[$recipient]]:[]):$all_tokens;
+  $sent=0;$failed=0;
+  $android=['priority'=>'HIGH'];
+  if($badge_count!==null)$android['notification']=['notification_count'=>max(1,(int)$badge_count)];
+  foreach($tokens as $uid=>$entry){
+   $token=$entry['token']??'';
+   if(!$token)continue;
+   $res=wp_remote_post('https://fcm.googleapis.com/v1/projects/'.rawurlencode($sa['project_id']).'/messages:send',[
+    'timeout'=>20,
+    'headers'=>['Authorization'=>'Bearer '.$access,'Content-Type'=>'application/json'],
+    'body'=>wp_json_encode(['message'=>[
+     'token'=>$token,
+     'notification'=>['title'=>$title,'body'=>$body],
+     'data'=>['route'=>self::clean_route($url)],
+     'android'=>$android
+    ]])
+   ]);
+   $code=is_wp_error($res)?0:wp_remote_retrieve_response_code($res);
+   if($code>=200&&$code<300)$sent++;
+   else{$failed++;if($code===404){unset($tokens[$uid]);unset($all_tokens[$uid]);}}
+  }
+  update_option(self::TOKENS,$recipient?$all_tokens:$tokens,false);
+  return ['sent'=>$sent,'failed'=>$failed];
+ }
  static function send($r){$title=sanitize_text_field((string)$r->get_param('title'));$body=sanitize_textarea_field((string)$r->get_param('body'));$url=esc_url_raw((string)$r->get_param('url'));$recipient=absint($r->get_param('recipient_id'));if(!$title||!$body)return new WP_Error('invalid','عنوان و متن الزامی است.',['status'=>400]);if($recipient){$target=get_user_by('id',$recipient);if(!$target||!in_array('tenace_member',(array)$target->roles,true))return new WP_Error('invalid_recipient','عضو انتخاب‌شده پیدا نشد.',['status'=>400]);}$id=wp_insert_post(['post_type'=>self::TYPE,'post_status'=>'publish','post_title'=>$title,'post_content'=>$body],true);if(is_wp_error($id))return $id;update_post_meta($id,'_tn_url',$url);if($recipient)update_post_meta($id,'_tn_recipient_user',$recipient);$p=self::push($title,$body,$url,$recipient);return is_wp_error($p)?['saved'=>true,'recipient_id'=>$recipient,'push_error'=>$p->get_error_message()]:['saved'=>true,'recipient_id'=>$recipient]+$p;}
  static function send_birthday_notifications(){
   $today=wp_date('m-d');$year=wp_date('Y');$users=get_users(['role'=>'tenace_member','number'=>-1,'fields'=>['ID','display_name']]);$sent=0;$skipped=0;
