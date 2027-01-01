@@ -44,7 +44,7 @@ jobs:
           root = Path('android/build.gradle')
           s = root.read_text()
           if 'com.google.gms:google-services' not in s:
-              s, n = re.subn(r"(classpath ['"]com\\.android\\.tools:gradle:[^'"]+['"])", r"\1\n            classpath 'com.google.gms:google-services:4.4.2'", s, count=1)
+              s, n = re.subn(r"(classpath ['"]com\.android\\.tools:gradle:[^'"]+['"])", r"\1\n            classpath 'com.google.gms:google-services:4.4.2'", s, count=1)
               if n != 1:
                   raise SystemExit('Could not add Google Services Gradle classpath')
               root.write_text(s)
