@@ -290,10 +290,26 @@ jobs:
         run: |
           chmod +x gradlew
           ./gradlew --no-daemon assembleRelease
+      - name: Prepare requested APK filename
+        run: cp android/app/build/outputs/apk/release/app-release.apk TENACE.APK
+      - name: Package updated WordPress plugins
+        run: |
+          mkdir -p dist/tenace-companion dist/tenace-notifications
+          cp wordpress-plugin/tenace-companion.php dist/tenace-companion/tenace-companion.php
+          cp wordpress-plugin/tenace-notifications.php dist/tenace-notifications/tenace-notifications.php
+          cd dist
+          zip -qr TENACE-WordPress-Plugins.zip tenace-companion tenace-notifications
       - name: Upload signed APK
         uses: actions/upload-artifact@v4
         with:
           name: TENACE-Android-APK
-          path: android/app/build/outputs/apk/release/*.apk
+          path: TENACE.APK
+          if-no-files-found: error
+          retention-days: 30
+      - name: Upload updated WordPress plugins
+        uses: actions/upload-artifact@v4
+        with:
+          name: TENACE-WordPress-Plugins
+          path: dist/TENACE-WordPress-Plugins.zip
           if-no-files-found: error
           retention-days: 30
