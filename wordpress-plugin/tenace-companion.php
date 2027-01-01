@@ -134,7 +134,7 @@ final class TENACE_Companion_API {
     }
     private static function verify_turnstile($r) {
         $secret=(string)get_option('tenace_turnstile_secret_key','');
-        if (!$secret) return new WP_Error('tenace_captcha_setup','برای فعال‌سازی CAPTCHA، کلیدهای Cloudflare Turnstile را در تنظیمات TENACE وارد کنید.',['status'=>503]);
+        if (!$secret) return true; // Turnstile is optional until Cloudflare is accessible.
         $response=sanitize_text_field((string)$r->get_param('cf_turnstile_response'));
         if (!$response) return new WP_Error('tenace_captcha','لطفاً تأیید کنید ربات نیستید.',['status'=>400]);
         $ip=isset($_SERVER['REMOTE_ADDR'])?sanitize_text_field(wp_unslash($_SERVER['REMOTE_ADDR'])):'';
@@ -151,7 +151,7 @@ final class TENACE_Companion_API {
             update_option('tenace_turnstile_secret_key',sanitize_text_field(wp_unslash($_POST['secret_key']??'')),false);
             echo '<div class="notice notice-success"><p>تنظیمات امنیتی ذخیره شد.</p></div>';
         }
-        echo '<div class="wrap"><h1>امنیت TENACE</h1><p>کلیدهای Site Key و Secret Key را از Cloudflare Turnstile وارد کنید. تا زمانی که هر دو کلید ثبت نشوند، ثبت‌نام و بازیابی رمز از API عبور نخواهند کرد.</p><form method="post">';
+        echo '<div class="wrap"><h1>امنیت TENACE</h1><p>Turnstile فعلاً اختیاری است. تا وقتی کلیدها ثبت نشده‌اند، ثبت‌نام و بازیابی رمز بدون آن ادامه پیدا می‌کنند.</p><form method="post">';
         wp_nonce_field('tenace_security_save');
         echo '<table class="form-table"><tr><th><label for="site_key">Site Key</label></th><td><input class="regular-text" id="site_key" name="site_key" value="'.esc_attr(get_option('tenace_turnstile_site_key','')).'"></td></tr><tr><th><label for="secret_key">Secret Key</label></th><td><input class="regular-text" type="password" autocomplete="new-password" id="secret_key" name="secret_key" value="'.esc_attr(get_option('tenace_turnstile_secret_key','')).'"></td></tr></table><p><button class="button button-primary" name="tenace_security_save" value="1">ذخیره تنظیمات</button></p></form></div>';
     }
