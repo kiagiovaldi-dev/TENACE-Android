@@ -270,7 +270,7 @@ final class TENACE_Companion_API {
         $uid=self::uid();
         $last=(string)get_user_meta($uid,'tenace_family_last_read',true);
         if (!$last) {
-            $last=current_time('mysql',true);
+            $last=current_time('mysql');
             update_user_meta($uid,'tenace_family_last_read',$last);
         }
         $page=max(1,(int)$r->get_param('page'));
