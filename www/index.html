@@ -89,15 +89,15 @@ async function openMemorySitePage(path,title){const list=document.getElementById
 function closeMemoryPost(){document.getElementById('memoryPostView').style.display='none';document.getElementById('memoriesSiteContent').style.display='block'}
 let apiToken=localStorage.getItem('tenace_token')||'';
 let currentMember=null;
-let familyUnreadCount=0;
+let familyUnreadCount=0,nativeBadgePlugin=null;
 async function setFamilyBadge(count){
  familyUnreadCount=Math.max(0,Number(count)||0);
  try{
   const cap=window.Capacitor;
-  const badge=cap&&cap.Plugins&&cap.Plugins.Badge;
-  if(badge){
-   if(familyUnreadCount>0&&badge.set)await badge.set({count:familyUnreadCount});
-   else if(badge.clear)await badge.clear();
+  if(cap&&cap.registerPlugin){
+   nativeBadgePlugin=nativeBadgePlugin||cap.registerPlugin('Badge');
+   if(familyUnreadCount>0)await nativeBadgePlugin.set({count:familyUnreadCount});
+   else await nativeBadgePlugin.clear();
    return;
   }
   if('setAppBadge' in navigator){
