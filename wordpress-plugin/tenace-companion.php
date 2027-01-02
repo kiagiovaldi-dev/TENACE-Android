@@ -360,7 +360,7 @@ final class TENACE_Companion_API {
         global $wpdb;
         $game=sanitize_key($r->get_param('game'));
         $score=(int)$r->get_param('score');
-        if (!in_array($game,['notes','composer','instrument','quiz','rhythm','detective'],true) || $score<0 || $score>100000) return new WP_Error('tenace_score','امتیاز معتبر نیست.',['status'=>400]);
+        if (!in_array($game,['notes','composer','instrument','quiz','rhythm','detective','goldenEar','scoreCipher','orchestraMaster'],true) || $score<0 || $score>100000) return new WP_Error('tenace_score','امتیاز معتبر نیست.',['status'=>400]);
         $period=wp_date('Y-m');
         $wpdb->insert($wpdb->prefix.'tenace_scores',['user_id'=>self::uid(),'game'=>$game,'score'=>$score,'period'=>$period,'created_at'=>current_time('mysql')],['%d','%s','%d','%s','%s']);
         return ['saved'=>true,'period'=>$period];
